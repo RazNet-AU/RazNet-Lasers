@@ -1,0 +1,8 @@
+node_modules/
+dist/
+release/
+*.log
+.DS_Store
+integrations/streamdeck/*.sdPlugin/bin/
+integrations/streamdeck/*.sdPlugin/imgs/
+integrations/streamdeck/*.sdPlugin/manifest.json

@@ -1,0 +1,33 @@
+RazNet Laser Studio – Laser Safety Notice
+
+Please read before installing.
+
+RazNet Laser Studio controls laser projectors through laser DACs (Helios Laser DAC).
+Laser projectors can cause permanent eye injury, skin burns and fires.
+
+By installing and using this software you confirm that:
+
+1. You are, or work under the supervision of, a competent laser operator.
+
+2. Laser installations operated with this software comply with the laser safety
+   regulations that apply where you use them (for example IEC 60825-1, national
+   regulations, venue rules and any required variances or licences).
+
+3. Physical safeguards are always in place. These include a hardware emergency
+   stop or interlock, a key switch, correct projector placement, safe beam heights,
+   and no audience scanning above the Maximum Permissible Exposure (MPE).
+
+4. You understand that software controls (arming, emergency stop, masking zones,
+   size limits, beam restrictions and watchdogs) are supplementary measures. They
+   do NOT replace hardware safety systems or a risk assessment.
+
+5. You will test every show with the output monitor and the simulator before
+   emitting real laser light, and you will never leave operating lasers unattended.
+
+The software always starts with laser output DISARMED. It never restores emission
+automatically after an emergency stop, a DAC reconnection, an engine restart,
+an application crash or a power interruption.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND. THE AUTHORS ARE NOT
+LIABLE FOR ANY INJURY, DAMAGE OR LOSS ARISING FROM THE USE OF LASER EQUIPMENT
+WITH THIS SOFTWARE.

@@ -1,0 +1,93 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>RazNet Laser Studio</title>
+  <style>
+    body { font: 12px "Segoe UI", sans-serif; color: #d8d8d8; background: #2d2d2d; margin: 0; padding: 8px 10px; }
+    .row { display: flex; align-items: center; margin: 6px 0; }
+    .row label { width: 92px; color: #969696; }
+    input, select { flex: 1; background: #3d3d3d; color: #d8d8d8; border: 0; border-radius: 3px; padding: 4px 6px; min-width: 0; }
+    .hint { color: #8a8a8a; margin: 8px 0 0 92px; }
+    .ok { color: #6fdc8c; } .bad { color: #ff7b7b; }
+    .hidden { display: none; }
+    button { background: #3d3d3d; color: #d8d8d8; border: 0; border-radius: 3px; padding: 4px 8px; margin-left: 4px; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div id="cue" class="hidden">
+    <div class="row"><label>Cue</label><select id="cueId"></select><button id="reload" title="Reload cue list">↻</button></div>
+    <div class="row"><label>Mode</label>
+      <select id="mode"><option value="go">GO</option><option value="toggle">Toggle (go / stop)</option><option value="flash">Flash (while held)</option><option value="stop">Stop</option></select>
+    </div>
+    <div class="row"><label>Button title</label><input id="label" placeholder="defaults to the cue name" /></div>
+  </div>
+  <div id="bank" class="hidden">
+    <div class="row"><label>Bank #</label><input id="bankNo" type="number" min="1" value="1" /></div>
+    <div class="row"><label>Slot #</label><input id="slot" type="number" min="1" value="1" /></div>
+  </div>
+  <div id="stopall" class="hidden">
+    <div class="row"><label>Fade (ms)</label><input id="fade" type="number" min="0" step="100" value="0" /></div>
+  </div>
+  <div id="timeline" class="hidden">
+    <div class="row"><label>Command</label><select id="cmd"><option value="play">Play</option><option value="pause">Pause</option><option value="stop">Stop</option></select></div>
+  </div>
+  <div class="row"><label>API port</label><input id="port" type="number" value="7920" /></div>
+  <div class="hint" id="state">Checking connection…</div>
+  <div class="hint">Enable the API in RazNet: Settings → Remote control. The API (and this plugin) can trigger cues, blackout and E-STOP but can never arm laser output.</div>
+<script>
+let ws, uuid, action, settings = {}, globalSettings = {}, cues = [];
+const $ = (id) => document.getElementById(id);
+const kind = () => (action || '').split('.').pop();
+function save() {
+  const k = kind();
+  if (k === 'cue') { settings.cueId = $('cueId').value; settings.mode = $('mode').value; const c = cues.find((x) => x.id === settings.cueId); settings.label = $('label').value || (c ? c.name : ''); }
+  if (k === 'bank') { settings.bank = +$('bankNo').value || 1; settings.slot = +$('slot').value || 1; }
+  if (k === 'stopall') settings.fade = +$('fade').value || 0;
+  if (k === 'timeline') settings.cmd = $('cmd').value;
+  ws.send(JSON.stringify({ event: 'setSettings', context: uuid, payload: settings }));
+}
+function saveGlobal() {
+  globalSettings.port = +$('port').value || 7920;
+  ws.send(JSON.stringify({ event: 'setGlobalSettings', context: uuid, payload: globalSettings }));
+  loadCues();
+}
+async function loadCues() {
+  const port = +$('port').value || 7920;
+  try {
+    const r = await fetch(`http://127.0.0.1:${port}/api/cues`);
+    cues = await r.json();
+    $('state').innerHTML = `<span class="ok">● Connected to RazNet (${cues.length} cues)</span>`;
+  } catch { cues = []; $('state').innerHTML = '<span class="bad">○ RazNet API not reachable – is the app running with the API enabled?</span>'; }
+  const sel = $('cueId');
+  sel.innerHTML = '<option value="">– choose cue –</option>' + cues.map((c) => `<option value="${c.id}">${c.category ? c.category + ' / ' : ''}${c.name}</option>`).join('');
+  if (settings.cueId && !cues.some((c) => c.id === settings.cueId)) sel.innerHTML += `<option value="${settings.cueId}">(${settings.cueId})</option>`;
+  sel.value = settings.cueId || '';
+}
+// called by the Stream Deck application
+function connectElgatoStreamDeckSocket(port, inUUID, registerEvent, info, actionInfo) {
+  uuid = inUUID;
+  const ai = JSON.parse(actionInfo);
+  action = ai.action; settings = ai.payload.settings || {};
+  ws = new WebSocket('ws://127.0.0.1:' + port);
+  ws.onopen = () => {
+    ws.send(JSON.stringify({ event: registerEvent, uuid }));
+    ws.send(JSON.stringify({ event: 'getGlobalSettings', context: uuid }));
+  };
+  ws.onmessage = (e) => {
+    const m = JSON.parse(e.data);
+    if (m.event === 'didReceiveGlobalSettings') { globalSettings = m.payload.settings || {}; $('port').value = globalSettings.port || 7920; loadCues(); }
+  };
+  const k = kind();
+  if (document.getElementById(k === 'bank' ? 'bank' : k)) $(k === 'bank' ? 'bank' : k).classList.remove('hidden');
+  if (k === 'cue') { $('mode').value = settings.mode || 'go'; $('label').value = settings.label || ''; }
+  if (k === 'bank') { $('bankNo').value = settings.bank || 1; $('slot').value = settings.slot || 1; }
+  if (k === 'stopall') $('fade').value = settings.fade || 0;
+  if (k === 'timeline') $('cmd').value = settings.cmd || 'play';
+  for (const id of ['cueId', 'mode', 'label', 'bankNo', 'slot', 'fade', 'cmd']) $(id).addEventListener('change', save);
+  $('port').addEventListener('change', saveGlobal);
+  $('reload').addEventListener('click', loadCues);
+}
+</script>
+</body>
+</html>

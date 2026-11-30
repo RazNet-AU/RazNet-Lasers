@@ -1,0 +1,97 @@
+{
+  "name": "raznet-laser-studio",
+  "productName": "RazNet Laser Studio",
+  "version": "1.0.0",
+  "description": "ILDA laser show control software for the Helios Laser DAC",
+  "main": "dist/main.js",
+  "author": "RazNet",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "dev": "node scripts/build.mjs --watch",
+    "start": "node scripts/build.mjs && electron .",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "dist": "node scripts/make-icon.mjs && node scripts/build.mjs --production && node scripts/build-streamdeck.mjs && electron-builder --win --x64",
+    "icon": "node scripts/make-icon.mjs",
+    "build:streamdeck": "node scripts/build-streamdeck.mjs",
+    "dist:signed": "node scripts/check-signing.mjs && npm run dist"
+  },
+  "dependencies": {
+    "@julusian/midi": "^3.9.0",
+    "fflate": "0.8.3",
+    "sql.js": "1.17.0",
+    "usb": "2.19.2",
+    "ws": "8.23.1"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.4",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@types/sql.js": "1.16.1",
+    "@types/ws": "8.18.2",
+    "electron": "45.5.0",
+    "electron-builder": "26.18.0",
+    "esbuild": "0.28.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2",
+    "zustand": "5.1.0"
+  },
+  "build": {
+    "appId": "net.raznet.laserstudio",
+    "productName": "RazNet Laser Studio",
+    "directories": {
+      "output": "release",
+      "buildResources": "resources"
+    },
+    "files": [
+      "dist/**/*",
+      "package.json"
+    ],
+    "asarUnpack": [
+      "node_modules/usb/**/*",
+      "node_modules/@julusian/midi/**/*",
+      "node_modules/sql.js/dist/*.wasm"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "resources/icon.png",
+      "signtoolOptions": {
+        "signingHashAlgorithms": [
+          "sha256"
+        ],
+        "rfc3161TimeStampServer": "http://timestamp.digicert.com",
+        "publisherName": [
+          "RazNet"
+        ]
+      },
+      "verifyUpdateCodeSignature": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "RazNet Laser Studio",
+      "license": "resources/LICENSE-SAFETY.txt"
+    }
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "usb@2.19.2": true,
+    "electron@45.5.0": true,
+    "electron-winstaller@5.4.0": true,
+    "@julusian/midi@3.9.0": true
+  }
+}

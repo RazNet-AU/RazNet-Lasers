@@ -1,0 +1,47 @@
+# Changelog
+
+## v1.0.0 – first release
+
+First public release of **RazNet Laser Studio**, an ILDA laser show controller for the Helios Laser DAC.
+
+### Downloads
+
+* `RazNet-Laser-Studio-Setup-1.0.0.exe` – Windows 10/11 x64 installer (not code-signed yet, so SmartScreen will ask for confirmation).
+* `net.raznet.laserstudio.streamDeckPlugin` – Stream Deck plugin; double-click to install.
+
+### Highlights
+
+* **Output**
+  * Helios USB DAC (SDK protocol), IDN network DACs and a built-in simulator.
+  * The laser engine runs in its own process.
+  * Multiple projectors, with several zones per DAC.
+* **Safety**
+  * Starts disarmed, with an arm checklist and a latched E-STOP (in-app, the Pause key system-wide, API, MIDI, Art-Net optional).
+  * No automatic re-emission after an E-STOP, a reconnect or a restart.
+  * Watchdogs; single-frame DAC mode.
+  * Masking zones and the output area (cut / fit / stretch) edited by dragging, with low-power aiming.
+  * Beam permission and static-beam protection.
+* **Live show**
+  * Cue banks; GO / Next / Previous; transitions, stacking, toggle and flash cues.
+  * Live FX, quick access, and a **touch screen mode**.
+* **Timecode**
+  * Internal clock, audio-master, MTC (native) and SMPTE LTC input (interface and channel selection).
+  * **LTC output.**
+  * Freewheel and loss handling; timecode triggers.
+* **Timeline editor:** tracks, blocks, fades, markers, an audio waveform, snapping, undo / redo.
+* **Content**
+  * ILDA import / export (formats 0 / 1 / 2 / 4 / 5, Z preserved) and a frame editor with drawing tools.
+  * 25 effects and 42 generators.
+  * **150 built-in patterns:** the Beam, Animated and Light Sheet packs.
+  * Pattern packs (`.rzpack`) and baking cues to ILDA.
+* **Control**
+  * Keyboard, native MIDI with learn, **Art-Net input** (5-channel colour pull / 16-channel full control).
+  * A local HTTP / WebSocket API and the Stream Deck plugin.
+* **Data:** SQLite project storage, portable show packages, backups, and undo / redo for cues, projectors, shows and settings.
+
+### Known limitations
+
+* No physical Helios / IDN DAC, MIDI controller, LTC source, lighting console or Stream Deck was available during development. These paths are unit-tested and tested against simulators. **Verify them on your hardware with the simulator and low-power aiming before a show.**
+* The installer is not code-signed (see `docs/RELEASE.md`).
+
+See `CHECKLIST.md` for the full feature checklist, and `docs/` for installation, the user guide, safety and troubleshooting.
