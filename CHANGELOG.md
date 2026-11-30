@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+* RazNet Laser Studio is now **open source** under the **GNU GPL v3.0 or later** (see `LICENSE`). The installer's licence page includes the licence.
+
 ## v1.0.0 – first release
 
 First public release of **RazNet Laser Studio**, an ILDA laser show controller for the Helios Laser DAC.
