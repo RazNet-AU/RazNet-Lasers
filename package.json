@@ -5,7 +5,7 @@
   "description": "ILDA laser show control software for the Helios Laser DAC",
   "main": "dist/main.js",
   "author": "RazNet",
-  "license": "UNLICENSED",
+  "license": "GPL-3.0-or-later",
   "private": true,
   "scripts": {
     "build": "node scripts/build.mjs",

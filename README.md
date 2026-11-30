@@ -64,3 +64,28 @@ Without hardware, everything runs on the built-in **DAC simulator**. Simulator o
 
 The laser engine, the UI and the media host are separate OS processes. A UI freeze or crash cannot stall frame output, MIDI triggers, MTC, audio playback or LTC.
 
+## Licence
+
+RazNet Laser Studio is **free and open-source software**, licensed under the [GNU General Public License v3.0 or later](LICENSE).
+
+* You can use, study, change and share it, for any purpose.
+* If you distribute it, or a modified version, you must do so under the same GPL licence and make the full source code available. Nobody can turn it into a closed, proprietary product.
+* It comes with no warranty. See the licence and [docs/SAFETY.md](docs/SAFETY.md).
+
+```
+RazNet Laser Studio – ILDA laser show control software
+Copyright (C) 2026 RazNet
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <https://www.gnu.org/licenses/>.
+```
