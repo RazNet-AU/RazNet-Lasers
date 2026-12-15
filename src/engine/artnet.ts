@@ -87,6 +87,9 @@ export class ArtnetReceiver {
   error: string | null = null;
   private sources = new Map<string, number>();
   onData: (() => void) | null = null;
+  /** universe we transmit ourselves: packets for it from this machine are our own echo */
+  ignoreOwnUniverse = -1;
+  private localIps = new Set<string>(['127.0.0.1']);
 
   configure(enabled: boolean, universe: number, bindAddress: string, port = ARTNET_PORT) {
     this.universe = universe & 0x7fff;
@@ -104,6 +107,7 @@ export class ArtnetReceiver {
       log('info', 'artnet', `Art-Net input listening on ${bindAddress || '0.0.0.0'}:${port}, universe ${this.universe}`);
     });
     this.sock = s;
+    for (const list of Object.values(os.networkInterfaces())) for (const a of list ?? []) if (a.family === 'IPv4') this.localIps.add(a.address);
   }
 
   private localAddressFor(remote: string): { ip: string; mac?: string } {
@@ -123,6 +127,7 @@ export class ArtnetReceiver {
     if (op === OP_DMX) {
       const d = parseArtDmx(msg);
       if (!d || d.portAddress !== this.universe) return;
+      if (d.portAddress === this.ignoreOwnUniverse && this.localIps.has(rinfo.address)) return; // feedback guard
       this.data = new Uint8Array(512);
       this.data.set(d.data);
       this.lastPacketAt = Date.now();

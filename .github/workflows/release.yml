@@ -1,0 +1,48 @@
+name: Release
+
+# Push a tag such as v1.1.0 (matching "version" in package.json) to build the Windows
+# installer and publish it to GitHub Releases. The installed app's auto-updater reads
+# these releases. Code signing is used automatically when the CSC_LINK / CSC_KEY_PASSWORD
+# repository secrets are set (see docs/RELEASE.md).
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Check tag matches package.json
+        shell: bash
+        run: |
+          v="$(node -p "require('./package.json').version")"
+          [ "v$v" = "$GITHUB_REF_NAME" ] || { echo "Tag $GITHUB_REF_NAME does not match package.json version $v"; exit 1; }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - name: Build and publish installer
+        run: npm run release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CSC_LINK: ${{ secrets.CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+      - name: Attach Stream Deck plugin, checksums and release notes
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd release
+          sha256sum RazNet-Laser-Studio-Setup-*.exe net.raznet.laserstudio.streamDeckPlugin > SHA256SUMS.txt
+          cd ..
+          node scripts/release-notes.mjs "$GITHUB_REF_NAME" > release-notes.md
+          gh release upload "$GITHUB_REF_NAME" release/net.raznet.laserstudio.streamDeckPlugin release/SHA256SUMS.txt --clobber
+          gh release edit "$GITHUB_REF_NAME" --title "RazNet Laser Studio ${GITHUB_REF_NAME#v}" --notes-file release-notes.md

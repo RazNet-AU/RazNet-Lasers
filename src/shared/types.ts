@@ -115,6 +115,8 @@ export interface Cue {
   intensity: number;
   key?: string | null;
   midi?: MidiBinding | null;
+  /** DMX channel levels output (via Art-Net) while this cue plays, scaled by its intensity */
+  dmx?: { channel: number; value: number }[];
   group?: string;
   updated?: number;
 }
@@ -306,6 +308,8 @@ export interface Projector {
   optimisation: ProjectorOptimisation;
   safety: ProjectorSafety;
   preview: { x: number; y: number; scale: number; rotation: number };
+  /** last completed commissioning (wizard) */
+  commissioned?: { at: number; dac: string; checks: string[]; notes: string; report?: string };
 }
 
 export interface DacConfig {
@@ -352,6 +356,7 @@ export interface Hotkeys {
   pause: string;
   stopAll: string;
   fadeOut: string;
+  tap: string;
 }
 
 export type ArtnetMode = 'colour' | 'full';
@@ -375,6 +380,33 @@ export interface ArtnetSettings {
   bindAddress: string;
 }
 
+export interface DmxFader { id: string; name: string; channel: number; value: number }
+
+export interface DmxOutSettings {
+  enabled: boolean;
+  /** destination IP (unicast node) or broadcast address */
+  host: string;
+  /** 15-bit Art-Net port address */
+  universe: number;
+  faders: DmxFader[];
+}
+
+export interface OscSettings { enabled: boolean; port: number }
+
+export interface BeatSettings {
+  /** where tempo comes from */
+  source: 'manual' | 'tap' | 'midi' | 'audio';
+  bpm: number;
+  /** fire GO every N beats (0 = off) */
+  autoGoBeats: number;
+  /** audio analysis input for audio-reactive effects and beat detection */
+  analyse: 'off' | 'show' | 'input';
+  inputDevice: string;
+  inputChannel: number;
+  /** onset detection sensitivity 0.5 (fewer beats) … 2 (more beats) */
+  sensitivity: number;
+}
+
 export interface AppSettings {
   firstRunComplete: boolean;
   safetyAcknowledged: boolean;
@@ -392,12 +424,18 @@ export interface AppSettings {
   touchMode: boolean;
   /** in touch mode, prevent editing (long-press edit disabled) */
   touchLocked: boolean;
+  beat: BeatSettings;
+  osc: OscSettings;
+  dmxOut: DmxOutSettings;
   requireArmConfirm: boolean;
   blackoutOnUiDisconnect: boolean;
   masterIntensityLimit: number;
   defaultFadeOutMs: number;
   apiEnabled: boolean;
   apiPort: number;
+  /** listen on the network for phones / tablets (requires apiPin) */
+  apiLan: boolean;
+  apiPin: string;
   hotkeys: Hotkeys;
   midiEnabled: boolean;
   midiInput: string;

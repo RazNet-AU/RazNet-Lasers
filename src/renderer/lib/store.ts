@@ -125,7 +125,8 @@ export const useApp = create<State>((set, get) => ({
     if (!shows2.length) { const s = defaultShow('My Show'); await call('db:put', 'shows', s); shows2 = [s]; }
     const activeShowId = settings.activeShowId && shows2.find((s) => s.id === settings.activeShowId) ? settings.activeShowId : shows2[0].id;
     cues.sort((a, b) => a.name.localeCompare(b.name));
-    set({ settings: { ...defaultSettings(), ...settings }, projectors, dacConfigs, cues, shows: shows2, activeShowId, assets, presets, playlists, ready: true });
+    const d = defaultSettings();
+    set({ settings: { ...d, ...settings, hotkeys: { ...d.hotkeys, ...settings.hotkeys }, beat: { ...d.beat, ...(settings.beat ?? {}) }, artnet: { ...d.artnet, ...(settings.artnet ?? {}) }, osc: { ...d.osc, ...(settings.osc ?? {}) }, dmxOut: { ...d.dmxOut, ...(settings.dmxOut ?? {}) } }, projectors, dacConfigs, cues, shows: shows2, activeShowId, assets, presets, playlists, ready: true });
     syncEngineShow();
   },
 

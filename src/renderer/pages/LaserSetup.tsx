@@ -9,6 +9,7 @@ import { useApp, uiAssets } from '../lib/store';
 import { engine, useEngineStatus } from '../lib/engine';
 import { LaserView, OutputMonitor } from '../components/LaserView';
 import { ZoneEditor } from '../components/ZoneEditor';
+import { CommissionWizard } from '../components/CommissionWizard';
 import { Check, Field, NumberInput, Slider, Tabs, confirmDialog } from '../components/ui';
 
 export function LaserSetupPage() {
@@ -17,6 +18,7 @@ export function LaserSetupPage() {
   const [selId, setSelId] = useState<string | null>(projectors[0]?.id ?? null);
   const [tab, setTab] = useState<'general' | 'geometry' | 'colour' | 'optimise' | 'safety' | 'stage'>('general');
   const [src, setSrc] = useState('test');
+  const [commission, setCommission] = useState(false);
   const p = projectors.find((x) => x.id === selId) ?? projectors[0];
   if (!p) return (
     <div className="page"><div className="page-head"><h1>Laser Setup</h1><button className="btn primary" onClick={async () => { const n = defaultProjector(); await saveProjector(n); setSelId(n.id); }}>+ Add projector</button></div></div>
@@ -33,6 +35,8 @@ export function LaserSetupPage() {
         <h1>Laser Setup</h1>
         <div className="row">{projectors.map((x) => <button key={x.id} className={`btn ${x.id === p.id ? 'on' : ''}`} onClick={() => setSelId(x.id)}>{x.name}{!x.enabled ? ' (off)' : ''}</button>)}</div>
         <button className="btn" onClick={async () => { const n = defaultProjector(`Projector ${projectors.length + 1}`); await saveProjector(n); setSelId(n.id); }}>+ Add projector</button>
+        <button className="btn primary" onClick={() => setCommission(true)} title="Guided first power-up: DAC, safety checks, low-power test, orientation, colour, scanner tuning, zones, report">Commission…</button>
+        {p.commissioned && <span className="badge ok" title={p.commissioned.report}>commissioned {new Date(p.commissioned.at).toLocaleDateString()}</span>}
         <button className="btn" onClick={async () => { const n = { ...deepClone(p), id: uid('proj_'), name: p.name + ' copy', dacKey: null }; await saveProjector(n); setSelId(n.id); }}>Duplicate</button>
         <button className="btn danger" disabled={projectors.length < 2} onClick={async () => { if (await confirmDialog(`Delete projector "${p.name}"?`, undefined, { danger: true, okLabel: 'Delete' })) { await deleteProjector(p.id); setSelId(null); } }}>Delete</button>
       </div>
@@ -127,6 +131,7 @@ export function LaserSetupPage() {
           <div className="panel"><h3>Live output – {p.name}</h3><OutputMonitor projectorId={p.id} height={220} /></div>
         </div>
       </div>
+      {commission && <CommissionWizard projectorId={p.id} onClose={() => setCommission(false)} />}
     </div>
   );
 }

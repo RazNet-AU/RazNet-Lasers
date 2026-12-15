@@ -8,6 +8,7 @@ import type { ShowAudio, TimecodeConfig, TimecodeFps } from '../../shared/types'
 import { LtcDecoder, LtcGenerator } from '../../shared/ltc';
 import { tcToSeconds, type Tc } from '../../shared/timecode';
 import { computePeaks } from './peaks';
+import { OnsetDetector } from '../../shared/onset';
 
 export interface MediaConfig {
   show: { id: string; audio: ShowAudio | null; timecode: TimecodeConfig } | null;
@@ -17,6 +18,7 @@ export interface MediaConfig {
   ltcOutEnabled: boolean;
   ltcOutDevice: string;
   ltcOutLevel: number;
+  beat: { analyse: 'off' | 'show' | 'input'; inputDevice: string; inputChannel: number; sensitivity: number };
 }
 
 export type MediaCommand =
@@ -32,6 +34,7 @@ export interface MediaState {
   audio: { file: string | null; loading: boolean; error: string | null; duration: number; sampleRate: number; channels: number; position: number; playing: boolean; volume: number };
   ltcIn: { running: boolean; tc: Tc | null; fps: TimecodeFps | null; level: number; ageMs: number; error: string | null; channels: number; channel: number; levels: number[]; device: string };
   ltcOut: { running: boolean; error: string | null; time: number };
+  beat: { running: boolean; source: string; error: string | null; level: number; bass: number; onsets: number };
   engineConnected: boolean;
 }
 
@@ -69,7 +72,7 @@ function clockNow(): { time: number; running: boolean; timelineEnabled: boolean 
 
 // ---------------------------------------------------------------- audio player
 
-let config: MediaConfig = { show: null, audioOutputDevice: '', ltcInputDevice: '', ltcInputChannel: 0, ltcOutEnabled: false, ltcOutDevice: '', ltcOutLevel: 0.5 };
+let config: MediaConfig = { show: null, audioOutputDevice: '', ltcInputDevice: '', ltcInputChannel: 0, ltcOutEnabled: false, ltcOutDevice: '', ltcOutLevel: 0.5, beat: { analyse: 'off', inputDevice: '', inputChannel: 0, sensitivity: 1 } };
 const ctx = new AudioContext({ latencyHint: 'interactive' });
 const gain = ctx.createGain();
 gain.connect(ctx.destination);
@@ -288,6 +291,75 @@ setInterval(() => {
   ltcOutNode.port.postMessage({ time, running: !!c && c.running });
 }, 40);
 
+// ---------------------------------------------------------------- beat / audio analysis
+
+const beatState = { running: false, source: 'off', error: null as string | null, level: 0, bass: 0, onsets: 0 };
+let beatNode: AudioWorkletNode | null = null;
+let beatCtx: AudioContext | null = null; // own context when analysing an input device
+let beatStream: MediaStream | null = null;
+let beatKey = '';
+let lastLevelSend = 0;
+
+function stopBeatAnalysis() {
+  beatNode?.disconnect(); beatNode = null;
+  beatStream?.getTracks().forEach((t) => t.stop()); beatStream = null;
+  void beatCtx?.close().catch(() => undefined); beatCtx = null;
+  beatState.running = false; beatState.level = 0; beatState.bass = 0;
+  sendEngine({ t: 'audioLevel', level: 0, bass: 0 });
+}
+
+/** Runs onset detection on the show audio or on an input device; sends beats + levels to the engine. */
+async function applyBeatAnalysis() {
+  const b = config.beat;
+  const key = b.analyse === 'off' ? '' : `${b.analyse}|${b.inputDevice}|${b.inputChannel}`;
+  if (key === beatKey) { beatNode?.port.postMessage({ sensitivity: b.sensitivity, ch: b.inputChannel }); return; }
+  beatKey = key;
+  stopBeatAnalysis();
+  beatState.source = b.analyse;
+  if (b.analyse === 'off') return;
+  try {
+    let actx: AudioContext = ctx;
+    let source: AudioNode = gain; // show audio, after the volume control
+    if (b.analyse === 'input') {
+      beatStream = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: b.inputDevice ? { exact: b.inputDevice } : undefined, channelCount: { ideal: 32 }, echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+      beatCtx = new AudioContext({ latencyHint: 'interactive' });
+      actx = beatCtx;
+      source = beatCtx.createMediaStreamSource(beatStream);
+    }
+    // the tested detector class is injected into the worklet as source text
+    const code = `const OnsetDetector = (${OnsetDetector.toString()});
+class BeatTap extends AudioWorkletProcessor {
+  constructor() { super(); this.det = new OnsetDetector(sampleRate, 1); this.ch = 0; this.n = 0;
+    this.port.onmessage = (e) => { if (e.data.sensitivity) this.det.sensitivity = e.data.sensitivity; if (e.data.ch !== undefined) this.ch = e.data.ch | 0; }; }
+  process(inputs) { const inp = inputs[0]; if (!inp || !inp.length) return true;
+    let buf = inp[Math.min(this.ch, inp.length - 1)];
+    if (this.ch === 0 && inp.length > 1) { buf = new Float32Array(inp[0].length); for (let c = 0; c < inp.length; c++) for (let i = 0; i < buf.length; i++) buf[i] += inp[c][i] / inp.length; }
+    const r = this.det.process(buf);
+    if (r.onsets || (++this.n & 7) === 0) this.port.postMessage(r);
+    return true; } }
+registerProcessor('beat-tap-${Date.now()}', BeatTap);`;
+    const name = code.match(/registerProcessor\('([^']+)'/)![1];
+    await actx.audioWorklet.addModule(URL.createObjectURL(new Blob([code], { type: 'application/javascript' })));
+    const node = new AudioWorkletNode(actx, name, { channelCountMode: 'max' });
+    node.port.postMessage({ sensitivity: b.sensitivity, ch: b.analyse === 'input' ? b.inputChannel : 0 });
+    node.port.onmessage = (e) => {
+      const r = e.data as { onsets: number; level: number; bass: number };
+      beatState.level = r.level; beatState.bass = r.bass;
+      if (r.onsets) { beatState.onsets += r.onsets; sendEngine({ t: 'audioOnset', strength: r.bass }); }
+      const now = performance.now();
+      if (now - lastLevelSend > 40) { lastLevelSend = now; sendEngine({ t: 'audioLevel', level: r.level, bass: r.bass }); }
+    };
+    source.connect(node);
+    const mute = actx.createGain(); mute.gain.value = 0; node.connect(mute); mute.connect(actx.destination); // keep the node pulled
+    beatNode = node;
+    beatState.running = true; beatState.error = null;
+    logM('info', `Beat analysis started (${b.analyse === 'show' ? 'show audio' : 'audio input'})`);
+  } catch (e) {
+    beatState.error = (e as Error).message;
+    logM('error', `Beat analysis failed: ${beatState.error}`);
+  }
+}
+
 // ---------------------------------------------------------------- commands & state
 
 bridge.onMediaCmd((c) => {
@@ -300,6 +372,7 @@ bridge.onMediaCmd((c) => {
       void applyLtcOut();
       if (ltcIn.running && prevLtcDev !== config.ltcInputDevice) void startLtcIn();
       ltcTapNode?.port.postMessage({ ch: config.ltcInputChannel });
+      void applyBeatAnalysis();
       break;
     }
     case 'transport': transport(c.cmd, c.time); break;
@@ -318,6 +391,7 @@ setInterval(() => {
     audio: { file, loading: !!loadingFile, error, duration: buffer?.duration ?? 0, sampleRate: buffer?.sampleRate ?? 0, channels: buffer?.numberOfChannels ?? 0, position: position(), playing, volume: gain.gain.value },
     ltcIn: { running: ltcIn.running, tc: ltcIn.tc, fps: ltcIn.fps, level: ltcIn.level, ageMs: ltcIn.at ? Math.round(performance.now() - ltcIn.at) : -1, error: ltcIn.error, channels: ltcIn.channels, channel: config.ltcInputChannel, levels: ltcIn.levels, device: ltcIn.device },
     ltcOut: { ...ltcOut },
+    beat: { ...beatState },
     engineConnected: !!clockNow(),
   });
 }, 100);

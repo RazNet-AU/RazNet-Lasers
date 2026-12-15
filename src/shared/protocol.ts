@@ -23,12 +23,20 @@ export type UiToEngine =
   | { t: 'cueStop'; cueId: string; fadeMs?: number }
   | { t: 'cueRelease'; cueId: string }
   | { t: 'seqStep'; dir: 1 | -1 }
+  | { t: 'beatTap' }
+  | { t: 'dmxFader'; id: string; value: number }
+  | { t: 'beatSet'; bpm: number }
+  | { t: 'beatResync' }
+  | { t: 'beatNudge'; beats: number }
+  | { t: 'beatAutoGo'; every: number }
+  | { t: 'audioOnset'; strength: number }
+  | { t: 'audioLevel'; level: number; bass: number }
   | { t: 'setSequence'; ids: string[] }
   | { t: 'stopAll'; fadeMs?: number }
   | { t: 'pause' }
   | { t: 'resume' }
   | { t: 'liveFx'; effects: EffectInstance[] }
-  | { t: 'testPattern'; projectorId: string | null; on: boolean; pattern?: string }
+  | { t: 'testPattern'; projectorId: string | null; on: boolean; pattern?: string; /** power cap 0..1 for low-power commissioning */ power?: number }
   | { t: 'aim'; projectorId: string; on: boolean; power?: number; content?: boolean; zones?: SafetyZone[]; area?: { x1: number; y1: number; x2: number; y2: number } }
   | { t: 'clock'; cmd: ClockCommand; time?: number }
   | { t: 'clockConfig'; config: TimecodeConfig }
@@ -117,6 +125,10 @@ export interface EngineStatus {
     lastMessage: string;
     mtc: { tc: { h: number; m: number; s: number; f: number }; fps: number; ageMs: number; port: string } | null;
   };
+  api: { enabled: boolean; port: number; lan: boolean; urls: string[]; failedAuth: number };
+  osc: { listening: boolean; error: string | null; packets: number; lastAddress: string; lastAgoMs: number };
+  dmxOut: { enabled: boolean; packets: number; error: string | null; faders: Record<string, number> };
+  beat: { bpm: number; beat: number; source: string; confidence: number; level: number; bass: number; autoGo: number; lastOnsetAgoMs: number };
   artnet: {
     enabled: boolean;
     mode: ArtnetMode;

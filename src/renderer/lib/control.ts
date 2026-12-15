@@ -16,6 +16,7 @@ export const ACTION_LABELS: Record<GlobalAction, string> = {
   pause: 'Pause / resume',
   stopAll: 'Stop all (cut)',
   fadeOut: 'Fade out all',
+  tap: 'Tap tempo',
 };
 
 export function runAction(a: GlobalAction, source = 'ui') {
@@ -29,6 +30,7 @@ export function runAction(a: GlobalAction, source = 'ui') {
     case 'pause': engine.send({ t: st?.paused ? 'resume' : 'pause' }); break;
     case 'stopAll': engine.send({ t: 'stopAll', fadeMs: 0 }); break;
     case 'fadeOut': engine.send({ t: 'stopAll', fadeMs: useApp.getState().settings.defaultFadeOutMs }); break;
+    case 'tap': engine.send({ t: 'beatTap' }); break;
   }
 }
 

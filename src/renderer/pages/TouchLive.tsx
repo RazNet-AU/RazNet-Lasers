@@ -141,6 +141,7 @@ export function TouchLive() {
         <button className="tbtn xl" onClick={() => runAction('prev')}>◀ PREV</button>
         <button className="tbtn xl" onClick={() => runAction('next')}>NEXT ▶</button>
         <button className={`tbtn xl ${st?.paused ? 'warn' : ''}`} onClick={() => runAction('pause')}>{st?.paused ? 'RESUME' : 'PAUSE'}</button>
+        <button className="tbtn xl" onPointerDown={() => engine.send({ t: 'beatTap' })} title="Tap tempo">TAP {st ? Math.round(st.beat.bpm) : ''}</button>
         <button className="tbtn xl" onClick={() => runAction('fadeOut')}>FADE OUT</button>
         <button className="tbtn xl" onClick={() => runAction('stopAll')}>STOP</button>
         <button className={`tbtn xl ${st?.safety.blackout ? 'warn' : ''}`} onClick={() => runAction('blackout')}>BLACKOUT</button>

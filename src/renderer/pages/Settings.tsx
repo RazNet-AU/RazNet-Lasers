@@ -6,8 +6,11 @@ import { call } from '../lib/api';
 import { ACTION_LABELS, bindingLabel, captureNextKey, getMidiState, keyLabel, midiLearn, onMidi, type GlobalAction } from '../lib/control';
 import { Check, Field, NumberInput, Select, Slider, Tabs, confirmDialog } from '../components/ui';
 import { ArtnetPanel } from '../components/ArtnetPanel';
+import { ControlIOPanel } from '../components/ControlIO';
+import { RemoteSettings } from '../components/RemoteSettings';
+import { UpdateSettings } from '../components/Updates';
 
-type Sec = 'output' | 'keys' | 'midi' | 'artnet' | 'timecode' | 'audio' | 'ui' | 'safety' | 'remote' | 'data';
+type Sec = 'output' | 'keys' | 'midi' | 'artnet' | 'oscdmx' | 'timecode' | 'audio' | 'ui' | 'safety' | 'remote' | 'updates' | 'data';
 
 let midiV = 0;
 export function SettingsPage() {
@@ -28,7 +31,7 @@ export function SettingsPage() {
       <div className="page-head"><h1>Settings</h1></div>
       <Tabs value={sec} onChange={setSec} tabs={[
         { id: 'safety', label: 'Safety' }, { id: 'output', label: 'Output & DAC' }, { id: 'keys', label: 'Keyboard shortcuts' }, { id: 'midi', label: 'MIDI' },
-        { id: 'timecode', label: 'Timecode' }, { id: 'audio', label: 'Audio' }, { id: 'ui', label: 'Interface & preview' }, { id: 'artnet', label: 'Art-Net / DMX' }, { id: 'remote', label: 'Remote control' }, { id: 'data', label: 'Database & backup' },
+        { id: 'timecode', label: 'Timecode' }, { id: 'audio', label: 'Audio' }, { id: 'ui', label: 'Interface & preview' }, { id: 'artnet', label: 'Art-Net input' }, { id: 'oscdmx', label: 'OSC & DMX out' }, { id: 'remote', label: 'Remote control' }, { id: 'updates', label: 'Updates' }, { id: 'data', label: 'Database & backup' },
       ]} />
       <div className="panel" style={{ maxWidth: 900 }}>
         {sec === 'safety' && (
@@ -114,26 +117,9 @@ export function SettingsPage() {
           </div>
         )}
         {sec === 'artnet' && <ArtnetPanel />}
-        {sec === 'remote' && (
-          <div className="col">
-            <Check label="Enable local remote-control API (HTTP + WebSocket on 127.0.0.1)" checked={settings.apiEnabled} onChange={(apiEnabled) => set({ apiEnabled })} />
-            <Field label="Port"><NumberInput value={settings.apiPort} min={1024} max={65535} step={1} onChange={(apiPort) => set({ apiPort: Math.round(apiPort) })} /></Field>
-            <div className="banner info small">For safety the API can only trigger cues, blackout, pause, timeline transport and E-STOP. It can never arm output, reset an E-stop or enable DACs. It only listens on this computer.</div>
-            <pre className="log" style={{ maxHeight: 220 }}>{`GET  http://127.0.0.1:${settings.apiPort}/api/status
-GET  /api/cues
-POST /api/cue/<cueId>/go      (also /stop, /release)
-POST /api/bank/<bank#>/<slot#>/go
-POST /api/next   /api/prev   /api/pause   /api/resume
-POST /api/stopall?fade=1000
-POST /api/blackout/on        /api/blackout/off
-POST /api/estop
-POST /api/timeline/play|pause|stop
-WS   ws://127.0.0.1:${settings.apiPort}/ws   (status stream; send {"t":"cueGo","cueId":"…"})
-
-Stream Deck: use Bitfocus Companion's "Generic HTTP" module or a "Website/API" action
-pointing at the URLs above, or map Stream Deck keys to keyboard hotkeys.`}</pre>
-          </div>
-        )}
+        {sec === 'oscdmx' && <ControlIOPanel />}
+        {sec === 'remote' && <RemoteSettings />}
+        {sec === 'updates' && <UpdateSettings />}
         {sec === 'data' && info && (
           <div className="col">
             <div className="kv">

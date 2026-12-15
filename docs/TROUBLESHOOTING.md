@@ -49,6 +49,30 @@ Check each of these:
 * **Laser dark but packets arrive:** channel 1 (Dimmer) is at 0. Raise it on the console.
 * **"Address in use":** another application is bound to 6454 without sharing. Set *Bind address* to a specific network card IP.
 
+## Phone remote can't connect
+
+* Settings → Remote control must have both *remote control* and *Allow phones & tablets* enabled. The phone needs to be on the same network; guest Wi-Fi often isolates devices.
+* Allow RazNet through the Windows firewall for **private** networks. If the network is set to *Public*, change it to *Private* in Windows settings.
+* "Wrong PIN": re-scan the QR code. Pressing *New PIN* disconnects every remote.
+
+## OSC messages are ignored
+
+* Check Settings → OSC & DMX out: the status shows the message count and the last address received.
+* Senders must target this computer's IP and the configured port (8000 by default), over UDP.
+* Buttons that send `0` on release only trigger on the `1`; that's intended.
+
+## DMX output: the fixture or hazer doesn't respond
+
+* Destination IP: the node's IP, or the broadcast address of the lighting network (for example `2.255.255.255` for 2.x Art-Net networks).
+* The Net / Subnet / Universe must match the node's port. Some consoles and nodes count universes from 1.
+* Check the channel numbers in the faders or the cue's DMX tab against the fixture's address.
+
+## Beat detection is unstable
+
+* Feed a clean signal: a line-level mix or a kick/bass subgroup works best.
+* Adjust *Sensitivity*: lower it if beats are detected on hi-hats, raise it if beats are missed.
+* For dependable tempo, use tap tempo or MIDI clock, then **Sync 1** on a downbeat.
+
 ## MIDI controller does nothing
 
 * Settings → MIDI: *Enable MIDI control* must be on. The *Last message* field shows what the engine receives.

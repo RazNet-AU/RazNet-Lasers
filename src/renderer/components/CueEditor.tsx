@@ -63,7 +63,7 @@ export function EffectStack(props: { value: EffectInstance[]; onChange: (e: Effe
       <div className="row">
         <select value="" onChange={(e) => { if (!e.target.value) return; const fx = newEffect(e.target.value); props.onChange([...list, fx]); setOpen(fx.id); }}>
           <option value="">+ Add effect…</option>
-          {(['transform', 'motion', 'distortion', 'duplicate', 'colour', 'intensity'] as const).map((cat) => (
+          {(['transform', 'motion', 'distortion', 'duplicate', 'colour', 'intensity', 'music'] as const).map((cat) => (
             <optgroup key={cat} label={cat[0].toUpperCase() + cat.slice(1)}>{EFFECTS.filter((f) => f.category === cat).map((f) => <option key={f.type} value={f.type}>{f.name}</option>)}</optgroup>
           ))}
         </select>
@@ -112,7 +112,7 @@ export function cueThumbnail(cue: Cue): string | undefined {
 
 export function CueEditor(props: { cue: Cue; onClose: () => void; onSaved?: (c: Cue) => void }) {
   const [cue, setCue] = useState<Cue>(() => deepClone(props.cue));
-  const [tab, setTab] = useState<'general' | 'content' | 'effects' | 'playback' | 'triggers' | 'output'>('content');
+  const [tab, setTab] = useState<'general' | 'content' | 'effects' | 'playback' | 'triggers' | 'output' | 'dmx'>('content');
   const { projectors, cues, saveCue, toast } = useApp();
   const [listening, setListening] = useState<'key' | 'midi' | null>(null);
   const set = (p: Partial<Cue>) => setCue({ ...cue, ...p });
@@ -134,7 +134,7 @@ export function CueEditor(props: { cue: Cue; onClose: () => void; onSaved?: (c: 
         <div>
           <Tabs value={tab} onChange={setTab} tabs={[
             { id: 'general', label: 'General' }, { id: 'content', label: 'Content' }, { id: 'effects', label: `Effects (${cue.effects.length})` },
-            { id: 'playback', label: 'Playback' }, { id: 'triggers', label: 'Triggers' }, { id: 'output', label: 'Output' },
+            { id: 'playback', label: 'Playback' }, { id: 'triggers', label: 'Triggers' }, { id: 'output', label: 'Output' }, { id: 'dmx', label: `DMX${cue.dmx?.length ? ` (${cue.dmx.length})` : ''}` },
           ]} />
           {tab === 'general' && (
             <div className="col">
@@ -189,6 +189,22 @@ export function CueEditor(props: { cue: Cue; onClose: () => void; onSaved?: (c: 
                 <button className="btn sm" onClick={() => { midiLearn(null); setListening(null); set({ midi: null }); }}>Clear</button>
               </div>
               <p className="muted small">Cues can also be fired by clicking/touching cue buttons, by Stream Deck / Companion through the local control API (Settings → Remote control), or from timecode markers.</p>
+            </div>
+          )}
+          {tab === 'dmx' && (
+            <div className="col">
+              <p className="muted small" style={{ margin: 0 }}>DMX channel levels sent over Art-Net while this cue plays – they fade in and out with the cue (e.g. a hazer burst, a light cue, a fog shot). Enable DMX output in Settings → OSC & DMX out.</p>
+              {(cue.dmx ?? []).map((d, i) => (
+                <div key={i} className="row nowrap">
+                  <span className="muted small">Channel</span>
+                  <NumberInput value={d.channel} min={1} max={512} step={1} width={64} onChange={(channel) => set({ dmx: (cue.dmx ?? []).map((x, j) => (j === i ? { ...x, channel: Math.round(channel) } : x)) })} />
+                  <span className="muted small">Value</span>
+                  <input type="range" min={0} max={255} value={d.value} onChange={(e) => set({ dmx: (cue.dmx ?? []).map((x, j) => (j === i ? { ...x, value: +e.target.value } : x)) })} />
+                  <span className="mono small" style={{ width: 34 }}>{d.value}</span>
+                  <button className="btn sm danger" onClick={() => set({ dmx: (cue.dmx ?? []).filter((_, j) => j !== i) })}>✕</button>
+                </div>
+              ))}
+              <button className="btn sm" style={{ alignSelf: 'flex-start' }} onClick={() => set({ dmx: [...(cue.dmx ?? []), { channel: (cue.dmx?.length ?? 0) + 1, value: 255 }] })}>+ Add channel</button>
             </div>
           )}
           {tab === 'output' && (

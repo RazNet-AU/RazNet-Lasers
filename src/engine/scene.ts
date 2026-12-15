@@ -37,6 +37,8 @@ export class Scene {
   paused = false;
   masterSpeed = 1;
   liveFx: EffectInstance[] = [];
+  /** generator used for the test-pattern output */
+  testPatternName = 'testpattern';
   sequence: string[] = [];
   currentCueId: string | null = null;
   onEvent: ((name: 'cueStarted' | 'cueEnded' | 'timelineEnded' | 'marker', data: Record<string, unknown>) => void) | null = null;
@@ -182,6 +184,18 @@ export class Scene {
     return k;
   }
 
+  /** cues currently audible with their intensity (live instances and timeline cue blocks) */
+  activeCueLevels(timeline: { enabled: boolean; T: number }): { cue: Cue; level: number }[] {
+    const out = this.live.map((i) => ({ cue: i.cue, level: this.level(i) })).filter((x) => x.level > 0.001);
+    if (timeline.enabled && this.show) {
+      for (const { block, level } of this.activeBlocks(timeline.T)) {
+        const c = block.cueId ? this.cues.get(block.cueId) : undefined;
+        if (c && level > 0.001) out.push({ cue: c, level });
+      }
+    }
+    return out;
+  }
+
   liveStatus(): LiveInstanceStatus[] {
     return this.live.map((i) => ({
       uid: i.uid,
@@ -246,7 +260,7 @@ export class Scene {
 
   compose(proj: Projector, projectors: Projector[], timeline: { enabled: boolean; T: number }, testPattern: boolean, applyLiveFx = true): ComposeResult {
     if (testPattern) {
-      return { points: renderGenerator('testpattern', 0, { size: 0.8 }), beamBlocked: false, hasContent: true };
+      return { points: renderGenerator(this.testPatternName, 0, { size: 0.8 }), beamBlocked: false, hasContent: true };
     }
     const parts: LaserPoint[][] = [];
     let beamBlocked = false;

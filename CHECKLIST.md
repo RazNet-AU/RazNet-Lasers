@@ -85,12 +85,27 @@ Legend:
   * one-click install into the Cue Library and *Pattern Library* banks; export as `.rzpack`.
 * ✅ **LTC input interface selection:** device picker with readable names and refresh, input-channel selection, per-input level meters (click to select).
 
+* ✅ **Beat sync:**
+  * tap / manual / MIDI clock / audio onset detection (an AudioWorklet running the tested detector);
+  * Auto-GO on beats;
+  * 7 music effects;
+  * previews follow the engine beat clock.
+* ✅ **Phone / tablet remote:** a self-contained page served by the engine, PIN-protected on the LAN (constant-time check, WebSocket refused without the PIN, a new PIN revokes clients), QR code, wake lock, cannot arm.
+* 🟡 **OSC input:** message and bundle parser plus address map; tested end-to-end with UDP from the same PC.
+* 🟡 **DMX output (Art-Net):**
+  * live faders and cue-linked levels faded by intensity, highest-wins merge, feedback guard;
+  * tested end-to-end on 127.0.0.1;
+  * *no physical node tested.*
+* ✅ **Commissioning wizard:** power-capped test patterns (scanner test with an orientation "R", colour bars) and a saved Markdown report.
+* ✅ **Auto-update** (electron-updater, operator-confirmed, blocked while armed) and **GitHub Actions CI / release**.
+  * 🟡 *The first automated release still needs to be run by pushing a tag.*
+
 ## Stage 7 – Release
 
 * ✅ NSIS installer, safety notice, icon, documentation, example project, first-run wizard.
 * ✅ **Undo / redo** for cues, projectors, shows (including live bank layout) and settings: Ctrl+Z / Ctrl+Y or the nav buttons. The timeline and frame editor have their own history.
 * ✅ **Code-signing pipeline:** SHA-256 signing and timestamping configuration, and `npm run dist:signed` with a pre-flight check (see docs/RELEASE.md). 🟡 *Producing a signed build needs your code-signing certificate.*
-* ✅ 67 unit tests, plus automated end-to-end UI runs.
+* ✅ 81 unit tests, plus automated end-to-end UI runs.
 
 ## Remaining limitations
 

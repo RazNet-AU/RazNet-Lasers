@@ -13,7 +13,7 @@ const root = path.resolve(import.meta.dirname, '..');
 const out = path.join(root, 'dist');
 fs.mkdirSync(out, { recursive: true });
 
-const nodeExternal = ['electron', 'usb', 'sql.js', 'ws', 'bufferutil', 'utf-8-validate', '@julusian/midi'];
+const nodeExternal = ['electron', 'usb', 'sql.js', 'ws', 'bufferutil', 'utf-8-validate', '@julusian/midi', 'electron-updater'];
 const common = {
   bundle: true,
   sourcemap: production ? false : 'linked',

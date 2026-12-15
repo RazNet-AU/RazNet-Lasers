@@ -229,6 +229,39 @@ export const GENERATORS: GeneratorDef[] = [
       ], [1, 1, 1]);
     },
   },
+  {
+    id: 'scanTest', name: 'Scanner Test', category: 'graphic', beam: false, description: 'Commissioning pattern: frame, circle, corner ticks and an R in the top-left to check orientation and scanner tuning',
+    params: [SIZE(0.8)],
+    render: (_t, p) => {
+      const s = num(p, 'size', 0.8);
+      const st: Stroke[] = [
+        { pts: [[-s, -s], [s, -s], [s, s], [-s, s]], closed: true, rgb: [1, 1, 1] },
+        { pts: circlePts(0, 0, s * 0.5, 40), closed: true, rgb: [0, 1, 0] },
+        { pts: [[-s * 0.3, 0], [s * 0.3, 0]], rgb: [1, 0, 0] },
+        { pts: [[0, -s * 0.3], [0, s * 0.3]], rgb: [0, 0.4, 1] },
+        { pts: [[-s * 0.85, -s * 0.85], [-s * 0.55, -s * 0.55]], rgb: [1, 1, 0] },
+        { pts: [[s * 0.85, -s * 0.85], [s * 0.55, -s * 0.55]], rgb: [1, 1, 0] },
+        { pts: [[s * 0.85, s * 0.85], [s * 0.55, s * 0.55]], rgb: [1, 1, 0] },
+      ];
+      // an "R" in the top-left corner: readable only when orientation is correct
+      for (const stroke of textPaths('R', s * 0.25, 0.2)) st.push({ pts: stroke.map(([x, y]) => [x - s * 0.72, y + s * 0.72] as [number, number]), rgb: [0, 1, 1] });
+      return strokes(st, [1, 1, 1]);
+    },
+  },
+  {
+    id: 'colourBars', name: 'Colour Bars', category: 'graphic', beam: false, description: 'Commissioning pattern: red, green, blue and white bars for colour balance',
+    params: [SIZE(0.7)],
+    render: (_t, p) => {
+      const s = num(p, 'size', 0.7);
+      const cols: [number, number, number][] = [[1, 0, 0], [0, 1, 0], [0, 0, 1], [1, 1, 1]];
+      const st: Stroke[] = [];
+      cols.forEach((rgb, i) => {
+        const y = s - (i + 0.5) * ((2 * s) / 4);
+        for (let k = 0; k < 3; k++) { const yy = y + (k - 1) * 0.02; st.push({ pts: k % 2 ? [[s, yy], [-s, yy]] : [[-s, yy], [s, yy]], rgb }); }
+      });
+      return strokes(st, [1, 1, 1]);
+    },
+  },
   // ------------------------------------------------------------- beam effects
   {
     id: 'beamFan', name: 'Beam Fan', category: 'beam', beam: true, description: 'Fan of static beams sweeping side to side',

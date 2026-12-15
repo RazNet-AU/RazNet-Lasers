@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from 'react';
 import type { EngineStatus, EngineToUi, LogEntry, PreviewFrame, UiToEngine } from '../../shared/protocol';
 import { bridge, call } from './api';
+import { setMusicProvider } from '../../shared/beat';
 
 type Fn<T> = (v: T) => void;
 
@@ -107,6 +108,13 @@ class EngineClient {
 }
 
 export const engine = new EngineClient();
+
+// previews (cue editor, library, effects page) follow the engine's music clock
+setMusicProvider(() => {
+  const s = engine.status;
+  if (!s) return { bpm: 120, beat: (performance.now() / 1000) * 2, level: 0.5, bass: 0.5 };
+  return { bpm: s.beat.bpm, beat: s.beat.beat + ((Date.now() - s.ts) / 1000) * (s.beat.bpm / 60), level: s.beat.level, bass: s.beat.bass };
+});
 
 export function useEngineStatus(): EngineStatus | null {
   return useSyncExternalStore(engine.subscribeStatus, engine.getStatus);

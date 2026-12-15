@@ -11,6 +11,7 @@ import { Assets, createBackup, cuesForShow, exportIldaMany, exportPackage, impor
 import { writeIlda } from '../shared/ilda';
 import type { LaserPoint } from '../shared/types';
 import { seedExamples } from './examples';
+import { initUpdater, updateState, updaterActions } from './updater';
 
 const isDev = !app.isPackaged;
 let win: BrowserWindow | null = null;
@@ -165,6 +166,8 @@ function createWindow() {
   });
 }
 
+let installUpdateOnQuit = false;
+
 async function safeQuit() {
   quitting = true;
   logMain('info', 'main', 'Safe shutdown requested');
@@ -187,6 +190,7 @@ async function safeQuit() {
   globalShortcut.unregisterAll();
   mediaWin?.destroy();
   win?.destroy();
+  if (installUpdateOnQuit) { updaterActions.install(); return; }
   app.quit();
 }
 
@@ -345,6 +349,18 @@ function registerIpc() {
     return true;
   });
   handle('shell:openPath', (p: string) => shell.openPath(p));
+  handle('update:status', () => ({ ...updateState }));
+  handle('update:check', async () => { if (updateState.status !== 'disabled') await updaterActions.check(); return { ...updateState }; });
+  handle('update:download', async () => { await updaterActions.download(); return true; });
+  // installs through the normal safe shutdown (engine stopped, DACs blanked, backup taken)
+  handle('update:install', async () => { if (updateState.status !== 'ready') throw new Error('No downloaded update'); installUpdateOnQuit = true; await safeQuit(); return true; });
+  handle('report:save', (name: string, markdown: string) => {
+    const dir = path.join(dirs.projects, 'Commissioning');
+    fs.mkdirSync(dir, { recursive: true });
+    const file = path.join(dir, `${name.replace(/[^\w .-]+/g, '_').slice(0, 100)}.md`);
+    fs.writeFileSync(file, markdown);
+    return file;
+  });
   handle('window:fullscreen', (on: boolean) => { win?.setFullScreen(!!on); return win?.isFullScreen() ?? false; });
   handle('logs:main', () => mainLog.slice(-1000));
   handle('logs:readEngineFile', () => { try { const t = fs.readFileSync(path.join(dirs.logs, 'engine.log'), 'utf8'); return t.slice(-200000); } catch { return ''; } });
@@ -387,6 +403,7 @@ app.whenReady().then(async () => {
   startEngine();
   createWindow();
   createMediaHost();
+  initUpdater(() => win, logMain, app.isPackaged && !process.env.RAZNET_NO_UPDATE);
 
   // System-wide emergency stop (works even when the window is not focused)
   const ok = globalShortcut.register('Pause', () => { sendEngine({ t: 'estop', reason: 'Global E-STOP key (Pause)' }); win?.webContents.send('global-estop'); });

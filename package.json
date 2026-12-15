@@ -1,7 +1,7 @@
 {
   "name": "raznet-laser-studio",
   "productName": "RazNet Laser Studio",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "ILDA laser show control software for the Helios Laser DAC",
   "main": "dist/main.js",
   "author": "RazNet",
@@ -16,10 +16,12 @@
     "dist": "node scripts/make-icon.mjs && node scripts/build.mjs --production && node scripts/build-streamdeck.mjs && electron-builder --win --x64",
     "icon": "node scripts/make-icon.mjs",
     "build:streamdeck": "node scripts/build-streamdeck.mjs",
-    "dist:signed": "node scripts/check-signing.mjs && npm run dist"
+    "dist:signed": "node scripts/check-signing.mjs && npm run dist",
+    "release": "node scripts/make-icon.mjs && node scripts/build.mjs --production && node scripts/build-streamdeck.mjs && electron-builder --win --x64 --publish always"
   },
   "dependencies": {
     "@julusian/midi": "^3.9.0",
+    "electron-updater": "^6.8.11",
     "fflate": "0.8.3",
     "sql.js": "1.17.0",
     "usb": "2.19.2",
@@ -34,6 +36,7 @@
     "electron": "45.5.0",
     "electron-builder": "26.18.0",
     "esbuild": "0.28.2",
+    "qrcode-generator": "^2.0.4",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "typescript": "5.9.3",
@@ -84,8 +87,17 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "RazNet Laser Studio",
-      "license": "resources/LICENSE-SAFETY.txt"
-    }
+      "license": "resources/LICENSE-SAFETY.txt",
+      "artifactName": "RazNet-Laser-Studio-Setup-${version}.${ext}"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "RazNet-AU",
+        "repo": "RazNet-Lasers",
+        "releaseType": "release"
+      }
+    ]
   },
   "allowScripts": {
     "esbuild@0.28.2": true,

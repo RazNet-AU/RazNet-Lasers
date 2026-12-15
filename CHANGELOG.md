@@ -1,6 +1,26 @@
 # Changelog
 
-## Unreleased
+## v1.1.0
+
+### Downloads
+
+* `RazNet-Laser-Studio-Setup-1.1.0.exe`: the Windows 10/11 x64 installer. It isn't code-signed, so SmartScreen asks for confirmation. From this version on, the app updates itself from GitHub Releases.
+* `net.raznet.laserstudio.streamDeckPlugin`: the Stream Deck plugin.
+
+### New
+
+* **Beat sync:**
+  * tap tempo, manual BPM, MIDI clock, and beat detection from the show audio or an audio input;
+  * Auto GO every N beats;
+  * 7 music effects (beat pulse, zoom kick, strobe, colour step, rotate step, audio level → intensity / size).
+* **Phone & tablet remote:** a PIN-protected touch page with a QR code. It can't arm output.
+* **OSC input** (QLab, TouchOSC, Companion, consoles).
+* **DMX output over Art-Net:** live faders (haze, fog…) and per-cue DMX levels that fade with the cue.
+* **Commissioning wizard:** a guided low-power first power-up with a saved report.
+* **Automatic updates** from GitHub Releases (never while armed).
+* **CI and release workflows** on GitHub Actions.
+
+### Changed
 
 * RazNet Laser Studio is now **open source** under the **GNU GPL v3.0 or later** (see `LICENSE`). The installer's licence page includes the licence.
 
