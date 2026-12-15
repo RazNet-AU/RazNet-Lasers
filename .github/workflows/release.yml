@@ -29,13 +29,22 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
-      - name: Build and publish installer
+      - name: Create draft release
+        # electron-builder uploads its artifacts in parallel; if no release exists yet each upload
+        # creates one, giving duplicate releases. Creating the (draft) release first avoids that.
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          node scripts/release-notes.mjs "$GITHUB_REF_NAME" > release-notes.md
+          gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "RazNet Laser Studio ${GITHUB_REF_NAME#v}" --notes-file release-notes.md
+      - name: Build installer and upload to the draft
         run: npm run release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           CSC_LINK: ${{ secrets.CSC_LINK }}
           CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
-      - name: Attach Stream Deck plugin, checksums and release notes
+      - name: Attach Stream Deck plugin and checksums, then publish
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -43,6 +52,5 @@ jobs:
           cd release
           sha256sum RazNet-Laser-Studio-Setup-*.exe net.raznet.laserstudio.streamDeckPlugin > SHA256SUMS.txt
           cd ..
-          node scripts/release-notes.mjs "$GITHUB_REF_NAME" > release-notes.md
           gh release upload "$GITHUB_REF_NAME" release/net.raznet.laserstudio.streamDeckPlugin release/SHA256SUMS.txt --clobber
-          gh release edit "$GITHUB_REF_NAME" --title "RazNet Laser Studio ${GITHUB_REF_NAME#v}" --notes-file release-notes.md
+          gh release edit "$GITHUB_REF_NAME" --draft=false --latest
