@@ -7,6 +7,8 @@ import { useApp, useActiveShow } from '../lib/store';
 import { engine, useEngineStatus } from '../lib/engine';
 import { goCue, keyLabel, releaseCue, runAction } from '../lib/control';
 import { OutputMonitor } from '../components/LaserView';
+import { BeatPanel } from '../components/BeatPanel';
+import { DmxFaders } from '../components/ControlIO';
 import { CueEditor } from '../components/CueEditor';
 import { Modal, NumberInput, ParamEditor, Tabs, confirmDialog, promptDialog } from '../components/ui';
 import { deepClone } from '../../shared/util';
@@ -135,6 +137,8 @@ export function LivePage() {
         <div className="col" style={{ minHeight: 0, overflow: 'auto' }}>
           <OutputMonitor height={250} />
           <ActiveCues />
+          <BeatPanel />
+          <DmxFaders />
           <QuickAccess show={show} onSaveCue={saveCue} />
         </div>
       </div>

@@ -24,6 +24,7 @@ import { DacPage } from './pages/Dacs';
 import { SettingsPage } from './pages/Settings';
 import { DiagnosticsPage } from './pages/Diagnostics';
 import { TouchLive } from './pages/TouchLive';
+import { UpdateBanner } from './components/Updates';
 import { ensureThumbnails } from './lib/patterns';
 
 const NAV: { id: Page; label: string; ico: string; sep?: boolean }[] = [
@@ -118,6 +119,7 @@ export function App() {
           </div>
         </nav>
         <main className="main">
+          <UpdateBanner />
           {restartNote && <div className="banner danger" style={{ margin: '10px 16px 0' }}>{restartNote}<button className="btn sm right" onClick={() => setRestartNote(null)}>Dismiss</button></div>}
           {status?.safety.estop && <div className="banner danger" style={{ margin: '10px 16px 0' }}><b>EMERGENCY STOP ACTIVE</b> – {status.safety.estopReason}. All output stopped. Resolve the cause, then press “Reset E-Stop” and re-arm.</div>}
           <ErrorBoundary key={page} name={page}>

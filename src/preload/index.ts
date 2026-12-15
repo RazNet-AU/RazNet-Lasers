@@ -21,6 +21,7 @@ contextBridge.exposeInMainWorld('raznet', {
   onMainLog: on('main-log'),
   onEngineRestarted: on('engine-restarted'),
   onGlobalEstop: on('global-estop'),
+  onUpdateStatus: on('update-status'),
   // media host link (UI ⇄ main ⇄ hidden media host)
   sendMedia: (cmd: unknown) => ipcRenderer.send('media-cmd', cmd),
   onMediaState: on('media-state'),

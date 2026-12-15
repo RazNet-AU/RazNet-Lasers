@@ -330,6 +330,94 @@ Press **☝ Touch** in the top bar, or use *Settings → Interface → Touch scr
 
 Pinch-zoom is disabled so stray gestures can't rescale the UI.
 
+## Beat sync & audio-reactive effects
+
+The **Beat sync** panel is on the Live page; touch mode has a TAP button.
+
+* **Tempo sources:**
+  * **Tap tempo:** the TAP button, the Enter key, a MIDI mapping, OSC `/tap`, or TAP on the phone remote.
+  * **Manual BPM.**
+  * **MIDI clock:** 24 ppqn, with start / stop.
+  * **Detect from audio.**
+* **Sync 1** makes "now" the first beat. ◀ ▶ nudge the phase.
+* **Auto GO every N beats** steps through the GO list in time with the music.
+* **Audio analysis:**
+  * Analyse the playing **show audio** or any **audio input** (device and channel).
+  * The meters show level and bass, and a dot flashes on each detected beat.
+  * *Sensitivity* sets how readily beats are detected.
+* **Music effects** (Effects → Music), which follow the beat clock:
+  * Beat Pulse, Beat Zoom Kick, Beat Strobe, Beat Colour Step, Beat Rotate Step;
+  * Audio Level → Intensity, Audio Level → Size.
+* Ableton Link isn't built in. Use a Link-to-MIDI-clock bridge, such as LinkToMIDI or Carabiner, and set the source to **MIDI clock**.
+
+## Phone & tablet remote
+
+1. Settings → Remote control: enable remote control and **Allow phones & tablets on the network**. RazNet creates a 6-digit PIN.
+2. Scan the QR code, or open the address shown, on a phone or tablet on the same network.
+
+The remote shows:
+
+* the cue banks;
+* GO, PREV, NEXT, PAUSE, FADE, STOP and BLACKOUT;
+* master and speed faders;
+* TAP with the BPM;
+* a large **E-STOP**;
+* the output state.
+
+The screen stays awake while the remote is open.
+
+**Security:**
+
+* Every request from another device must carry the PIN.
+* **New PIN** disconnects all remotes.
+* Remotes can never arm output, reset an E-STOP or enable DACs.
+* Use a private show network.
+
+## OSC input
+
+Settings → OSC & DMX out: enable OSC (UDP port, 8000 by default). Addresses (the `/raznet` prefix is optional):
+
+```
+/go  /next  /prev  /stopall [fadeMs]  /fadeout  /pause  /resume  /estop
+/cue/<id or name>  (1 = GO, 0 = release)   /cue/<id or name>/stop   /bank/<bank#>/<slot#>
+/blackout [0|1]  /master <0..1>  /speed <0..4>  /tap  /bpm <n>  /beat/resync
+/timeline/play|pause|stop   /timeline/seek <sec>
+```
+
+This works with QLab, TouchOSC, Bitfocus Companion, lighting consoles and show control systems. OSC can never arm output.
+
+## DMX output (Art-Net)
+
+Settings → OSC & DMX out: enable DMX output, then set the destination (a node's IP or a broadcast address) and the universe.
+
+* **Live faders** (for example haze and fan) appear on the Live page. Releasing a fader saves its value.
+* **Cue DMX** (Cue editor → DMX): channel levels sent while a cue plays, faded with the cue's intensity. Use it for hazer bursts, fog shots or matching light cues. Timeline cue blocks send their cues' DMX too.
+* Levels are merged highest-wins.
+* If Art-Net input listens on the same universe, RazNet ignores its own packets.
+
+## Commissioning a projector
+
+Use Laser Setup → **Commission…** for the first power-up of real hardware. The wizard goes through:
+
+1. **Projector & DAC:** choose the DAC and check that it's detected (it warns about simulators).
+2. **Safety checks:** E-stop / interlock, key switch, clear area, beam heights, mounting, regulations.
+3. **Low-power test:** arm output; RazNet sends a scanner test pattern at **1–30 % power**. A "No" answer gives troubleshooting tips.
+4. **Orientation:** mirror, flip, swap and rotate until the **R** reads correctly in the top-left corner.
+5. **Size & position:** scale, offset and rotation.
+6. **Colour:** red, green, blue and white bars; balance the gains and set the minimum level.
+7. **Scanner tuning:** scan rate, corner and blank dwell, and colour shift, with a checklist (sharp corners, no tails, no flicker, invisible blanking).
+8. **Zones:** the zone editor with low-power aiming.
+9. **Finish:** notes, and a **commissioning report** (Markdown) saved in `Documents\RazNet Laser Studio\Projects\Commissioning`. The projector is marked as commissioned.
+
+The test pattern stops when the wizard closes.
+
+## Updates
+
+The installed app checks GitHub Releases at start-up and every 6 hours.
+
+* A banner offers **Download**, then **Restart & install**. Installing is blocked while output is armed, and runs through the normal safe shutdown.
+* Settings → Updates shows the status and lets you check manually.
+
 ## Undo / redo
 
 Ctrl+Z / Ctrl+Y, or the **Undo / Redo** buttons at the bottom of the navigation bar, undo changes to:

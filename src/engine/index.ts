@@ -18,6 +18,7 @@ interface PortLike {
 const parent = (process as unknown as { parentPort: PortLike }).parentPort;
 const core = new EngineCore();
 const api = new ControlApi(core);
+core.apiStatus = () => api.status();
 /** connected front-ends: 'ui' (main window) and 'media' (hidden media host) */
 const clients = new Map<string, PortLike>();
 const previewWanted = new Map<string, number>(); // client → fps (0 = off)
@@ -82,7 +83,7 @@ parent.on('message', (e) => {
     case 'config': {
       const c = m as Extract<MainToEngine, { t: 'config' }>;
       core.configure(c.projectors, c.dacConfigs, c.settings, c.presets);
-      api.configure(c.settings.apiEnabled, c.settings.apiPort);
+      api.configure(c.settings);
       break;
     }
     case 'ping':

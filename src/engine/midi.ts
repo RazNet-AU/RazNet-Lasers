@@ -34,6 +34,8 @@ export class MidiManager {
   private mtc: { tc: Tc; fps: number; at: number; port: string } | null = null;
   onEvent: ((e: MidiEvent, port: string) => void) | null = null;
   onMtc: ((r: MtcResult, port: string) => void) | null = null;
+  /** MIDI real-time messages: 0xF8 clock, 0xFA start, 0xFB continue, 0xFC stop */
+  onRealtime: ((status: number, port: string) => void) | null = null;
   private timer: NodeJS.Timeout | null = null;
 
   start() {
@@ -93,6 +95,7 @@ export class MidiManager {
   }
 
   private handle(port: string, msg: number[]) {
+    if (msg.length === 1 && (msg[0] === 0xf8 || msg[0] === 0xfa || msg[0] === 0xfb || msg[0] === 0xfc)) { this.onRealtime?.(msg[0], port); return; }
     const dec = this.decoders.get(port);
     const r = dec?.feed(msg);
     if (r && typeof r === 'object') {

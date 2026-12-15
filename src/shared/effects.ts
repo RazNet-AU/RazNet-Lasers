@@ -3,11 +3,19 @@
 
 import type { EffectInstance, LaserPoint, ParamDef, Params } from './types';
 import { bool, clamp, hexToRgb, hsvToRgb, num, rgbToHsv, str, TAU, uid } from './util';
+import { music } from './beat';
+
+/** 0..1 position inside the current beat division (0 = on the beat) */
+function beatPhase(division: string): number {
+  const d = parseFloat(division) || 1;
+  const b = music().beat / d;
+  return b - Math.floor(b);
+}
 
 export interface EffectDef {
   type: string;
   name: string;
-  category: 'transform' | 'motion' | 'colour' | 'intensity' | 'duplicate' | 'distortion';
+  category: 'transform' | 'motion' | 'colour' | 'intensity' | 'duplicate' | 'distortion' | 'music';
   params: ParamDef[];
   apply(points: LaserPoint[], p: Params, t: number): LaserPoint[];
 }
@@ -375,6 +383,99 @@ export const EFFECTS: EffectDef[] = [
         const d = (((head - u) % 1) + 1) % 1;
         return d < len ? q : { ...q, r: 0, g: 0, b: 0, blank: true };
       });
+    },
+  },
+  // ------------------------------------------------------------- music: beat & audio reactive
+  {
+    type: 'beatPulse', name: 'Beat Pulse', category: 'music',
+    params: [
+      { key: 'division', label: 'Every (beats)', type: 'select', options: ['0.5', '1', '2', '4'], default: '1' },
+      { key: 'depth', label: 'Depth', type: 'number', min: 0, max: 1, step: 0.01, default: 0.8 },
+      { key: 'decay', label: 'Decay', type: 'number', min: 1, max: 20, step: 0.5, default: 6 },
+    ],
+    apply: (pts, p) => {
+      const ph = beatPhase(str(p, 'division', '1'));
+      const k = 1 - num(p, 'depth', 0.8) * (1 - Math.exp(-num(p, 'decay', 6) * ph));
+      return map(pts, (q) => ({ ...q, r: q.r * k, g: q.g * k, b: q.b * k }));
+    },
+  },
+  {
+    type: 'beatZoom', name: 'Beat Zoom Kick', category: 'music',
+    params: [
+      { key: 'division', label: 'Every (beats)', type: 'select', options: ['0.5', '1', '2', '4'], default: '1' },
+      { key: 'kick', label: 'Kick size', type: 'number', min: 0, max: 1, step: 0.01, default: 0.25 },
+      { key: 'decay', label: 'Decay', type: 'number', min: 1, max: 20, step: 0.5, default: 8 },
+    ],
+    apply: (pts, p) => {
+      const s = 1 + num(p, 'kick', 0.25) * Math.exp(-num(p, 'decay', 8) * beatPhase(str(p, 'division', '1')));
+      return map(pts, (q) => ({ ...q, x: q.x * s, y: q.y * s }));
+    },
+  },
+  {
+    type: 'beatStrobe', name: 'Beat Strobe', category: 'music',
+    params: [
+      { key: 'division', label: 'Every (beats)', type: 'select', options: ['0.25', '0.5', '1', '2'], default: '0.5' },
+      { key: 'duty', label: 'On time', type: 'number', min: 0.05, max: 0.95, step: 0.01, default: 0.4 },
+    ],
+    apply: (pts, p) => (beatPhase(str(p, 'division', '0.5')) < num(p, 'duty', 0.4) ? pts : map(pts, (q) => ({ ...q, r: 0, g: 0, b: 0, blank: true }))),
+  },
+  {
+    type: 'beatHue', name: 'Beat Colour Step', category: 'music',
+    params: [
+      { key: 'division', label: 'Every (beats)', type: 'select', options: ['0.5', '1', '2', '4'], default: '1' },
+      { key: 'step', label: 'Hue step', type: 'number', min: 10, max: 180, step: 1, default: 60, unit: '°' },
+    ],
+    apply: (pts, p) => {
+      const n = Math.floor(music().beat / (parseFloat(str(p, 'division', '1')) || 1));
+      const shift = (n * num(p, 'step', 60)) / 360;
+      return map(pts, (q) => {
+        if (q.blank) return q;
+        const [h, s, v] = rgbToHsv(q.r, q.g, q.b);
+        const [r, g, b] = hsvToRgb(h + shift, s, v);
+        return { ...q, r, g, b };
+      });
+    },
+  },
+  {
+    type: 'beatRotate', name: 'Beat Rotate Step', category: 'music',
+    params: [
+      { key: 'division', label: 'Every (beats)', type: 'select', options: ['0.5', '1', '2', '4'], default: '1' },
+      { key: 'angle', label: 'Angle per step', type: 'number', min: -180, max: 180, step: 1, default: 45, unit: '°' },
+      { key: 'snap', label: 'Snap speed', type: 'number', min: 1, max: 30, step: 0.5, default: 10 },
+    ],
+    apply: (pts, p) => {
+      const div = parseFloat(str(p, 'division', '1')) || 1, pos = music().beat / div;
+      const n = Math.floor(pos), ease = 1 - Math.exp(-num(p, 'snap', 10) * (pos - n));
+      const a = ((n + ease) * num(p, 'angle', 45) * Math.PI) / 180;
+      return map(pts, (q) => { const [x, y] = rot(q.x, q.y, a); return { ...q, x, y }; });
+    },
+  },
+  {
+    type: 'audioLevel', name: 'Audio Level → Intensity', category: 'music',
+    params: [
+      { key: 'band', label: 'Follow', type: 'select', options: ['level', 'bass'], default: 'level' },
+      { key: 'floor', label: 'Minimum', type: 'number', min: 0, max: 1, step: 0.01, default: 0.15 },
+      { key: 'gain', label: 'Sensitivity', type: 'number', min: 0.2, max: 5, step: 0.05, default: 1.5 },
+    ],
+    apply: (pts, p) => {
+      const m = music();
+      const v = Math.min(1, (str(p, 'band', 'level') === 'bass' ? m.bass : m.level) * num(p, 'gain', 1.5));
+      const k = num(p, 'floor', 0.15) + (1 - num(p, 'floor', 0.15)) * v;
+      return map(pts, (q) => ({ ...q, r: q.r * k, g: q.g * k, b: q.b * k }));
+    },
+  },
+  {
+    type: 'audioScale', name: 'Audio Level → Size', category: 'music',
+    params: [
+      { key: 'band', label: 'Follow', type: 'select', options: ['bass', 'level'], default: 'bass' },
+      { key: 'min', label: 'Smallest', type: 'number', min: 0.05, max: 1, step: 0.01, default: 0.5 },
+      { key: 'gain', label: 'Sensitivity', type: 'number', min: 0.2, max: 5, step: 0.05, default: 1.5 },
+    ],
+    apply: (pts, p) => {
+      const m = music();
+      const v = Math.min(1, (str(p, 'band', 'bass') === 'bass' ? m.bass : m.level) * num(p, 'gain', 1.5));
+      const s = num(p, 'min', 0.5) + (1 - num(p, 'min', 0.5)) * v;
+      return map(pts, (q) => ({ ...q, x: q.x * s, y: q.y * s }));
     },
   },
 ];

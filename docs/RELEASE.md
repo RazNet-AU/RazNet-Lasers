@@ -1,5 +1,26 @@
 # Building a release
 
+## Automated (recommended)
+
+* **CI** (`.github/workflows/ci.yml`) runs the typecheck, the unit tests and the production build on every push to `main` and on every pull request.
+* **Releases** (`.github/workflows/release.yml`):
+  1. Bump `version` in `package.json` and add a `## v<version>` section to `CHANGELOG.md`.
+  2. Merge to `main`, then tag and push:
+
+     ```bash
+     git tag v1.1.0 && git push origin v1.1.0
+     ```
+
+  3. The workflow then:
+     * checks that the tag matches `package.json`;
+     * tests;
+     * builds the installer and publishes it to GitHub Releases, together with `latest.yml`, which the in-app updater reads;
+     * attaches the Stream Deck plugin and `SHA256SUMS.txt`;
+     * uses the changelog section as the release notes.
+* **Signing:** add `CSC_LINK` (a base64 `.pfx`) and `CSC_KEY_PASSWORD` as repository secrets, and the workflow signs automatically.
+
+## Manual
+
 ```bash
 npm install
 npm test                      # run from a C:\ path (upper-case drive letter)

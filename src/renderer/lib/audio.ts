@@ -72,6 +72,7 @@ function pushConfig() {
     ltcOutEnabled: !!s?.ltcOutEnabled,
     ltcOutDevice: s?.ltcOutDevice ?? '',
     ltcOutLevel: s?.ltcOutLevel ?? 0.5,
+    beat: { analyse: s?.beat?.analyse ?? 'off', inputDevice: s?.beat?.inputDevice ?? '', inputChannel: s?.beat?.inputChannel ?? 0, sensitivity: s?.beat?.sensitivity ?? 1 },
   };
   mediaBridge.sendMedia({ t: 'config', config });
 }

@@ -70,6 +70,9 @@ The engine also makes every frame **end on blanked points**, so a DAC that stops
 * **Static-beam protection:** if the beam permission is off, any frame whose lit area is smaller than the *minimum lit extent* is blanked. This also catches a graphic that's been zoomed down to a point.
 * **Max brightness** per projector and a global **master intensity limit**.
 * The **remote API can never arm**, reset an E-stop or enable DACs.
+* **OSC and the phone remote can never arm** either. The phone remote needs a PIN from any other device, and a new PIN disconnects every remote.
+* **The commissioning test pattern** is power-capped (1–30 %). It can only be started from the operator UI and stops when the wizard closes.
+* **Updates** are never installed while output is armed, and only ever through the safe shutdown.
 * **Art-Net can never arm** either. It controls content, colour and intensity only, and its E-STOP on control channel 250–255 is off unless enabled. Art-Net signal loss can be set to black out. Projector limits apply after DMX, and the operator's live FX apply after the console.
 
 ## Health monitoring and fault detection

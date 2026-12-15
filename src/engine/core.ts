@@ -19,7 +19,10 @@ import { HeliosDriver } from './dac/helios';
 import { SimulatorDriver } from './dac/simulator';
 import { IdnDriver } from './dac/idn';
 import { MidiManager } from './midi';
+import { BeatClock, setMusicProvider } from '../shared/beat';
 import { ArtnetReceiver } from './artnet';
+import { OscInput, oscToCommands } from './osc';
+import { DmxOutput, mergeDmx } from './dmxOut';
 import { applyEffects } from '../shared/effects';
 import { AIM_MAX_POWER, aimFrame } from '../shared/aim';
 import type { SafetyZone } from '../shared/types';
@@ -76,6 +79,13 @@ export class EngineCore {
   idn = new IdnDriver();
   midi = new MidiManager();
   artnet = new ArtnetReceiver();
+  osc = new OscInput();
+  dmxOut = new DmxOutput();
+  private faderValues: Record<string, number> = {};
+  private faderSaved: Record<string, number> = {};
+  beat = new BeatClock();
+  private lastBeatInt = 0;
+  private autoGoBeats = 0;
   presets: Preset[] = [];
   private dmxRt = new Map<string, DmxRuntime>();
   private dmxPrev = new Map<string, { slot: number; bank: number; control: DmxControlAction; speed: number }>();
@@ -93,6 +103,8 @@ export class EngineCore {
   blackout = false;
   master = 1;
   testPatternFor: string | null | undefined = undefined; // undefined = off, null = all
+  /** power cap for the test pattern (commissioning), 1 = master only */
+  testPower = 1;
   /** low-power aiming while editing safety zones (live draft geometry from the editor) */
   aim: { projectorId: string; power: number; content: boolean; zones: SafetyZone[]; area: { x1: number; y1: number; x2: number; y2: number } } | null = null;
   faults = new Set<string>();
@@ -108,6 +120,7 @@ export class EngineCore {
   private lastTick = performance.now();
   private timers: NodeJS.Timeout[] = [];
   apiClients = 0;
+  apiStatus: () => { enabled: boolean; port: number; lan: boolean; urls: string[]; failedAuth: number } = () => ({ enabled: false, port: 0, lan: false, urls: [], failedAuth: 0 });
   onExternalCommand: ((m: UiToEngine) => void) | null = null;
 
   constructor() {
@@ -142,7 +155,32 @@ export class EngineCore {
     void this.scanDacs();
     this.midi.onEvent = (e, port) => this.onMidi(e, port);
     this.midi.onMtc = (r) => this.clock.sync('mtc', r.seconds, r.running);
+    this.midi.onRealtime = (status) => { if (this.beat.source === 'midi') this.beat.midi(status, performance.now() / 1000); };
+    setMusicProvider(() => this.beat.context(performance.now() / 1000));
+    this.osc.onMessage = (m) => {
+      for (const cmd of oscToCommands(m, { cues: this.scene.cues, show: this.scene.show, blackout: this.blackout, defaultFadeMs: this.settings.defaultFadeOutMs })) this.handle(cmd, 'api');
+    };
+    this.timers.push(setInterval(() => this.sendDmx(), 33));
     this.midi.start();
+  }
+
+  private sendDmx() {
+    const dx = this.settings.dmxOut;
+    if (!dx?.enabled) return;
+    const faders = (dx.faders ?? []).map((f) => ({ channel: f.channel, value: this.faderValues[f.id] ?? f.value }));
+    const cues = this.scene.activeCueLevels({ enabled: this.clock.timelineEnabled, T: this.clock.now() })
+      .filter((x) => x.cue.dmx?.length).map((x) => ({ levels: x.cue.dmx!, intensity: x.level }));
+    this.dmxOut.send(mergeDmx(faders, cues));
+  }
+
+  /** fires beat-synchronised actions (auto-GO) when the music clock crosses a beat */
+  private beatTick() {
+    const b = Math.floor(this.beat.beatAt(performance.now() / 1000));
+    if (b === this.lastBeatInt) return;
+    const crossed = b > this.lastBeatInt && b - this.lastBeatInt < 4;
+    this.lastBeatInt = b;
+    if (!crossed || this.autoGoBeats <= 0 || this.scene.paused) return;
+    if (b % this.autoGoBeats === 0) this.scene.step(1, this.projectors, 'beat');
   }
 
   /** MIDI note/CC from any open input: forwarded to the UI (learn / indicators) and executed here. */
@@ -171,6 +209,7 @@ export class EngineCore {
       case 'pause': this.scene.paused = !this.scene.paused; break;
       case 'stopAll': this.scene.stopAll(0); break;
       case 'fadeOut': this.scene.stopAll(this.settings.defaultFadeOutMs); break;
+      case 'tap': this.beat.tap(performance.now() / 1000); break;
     }
   }
 
@@ -194,8 +233,26 @@ export class EngineCore {
     this.idn.enabled = !!this.settings.idnEnabled;
     this.idn.hosts = (this.settings.idnHosts || '').split(/[,\s]+/).map((h) => h.trim()).filter(Boolean);
     this.midi.setInput(this.settings.midiInput || '');
+    const bs = this.settings.beat;
+    if (bs) {
+      const now = performance.now() / 1000;
+      if (bs.source !== this.beat.source) { this.beat.source = bs.source; if (bs.source === 'manual') this.beat.setBpm(bs.bpm, now); }
+      else if (bs.source === 'manual' && Math.abs(bs.bpm - this.beat.bpm) > 0.01) this.beat.setBpm(bs.bpm, now);
+      this.autoGoBeats = Math.max(0, Math.round(bs.autoGoBeats || 0));
+    }
     const an = this.settings.artnet;
     this.artnet.configure(!!an?.enabled, an?.universe ?? 0, an?.bindAddress || '0.0.0.0');
+    const osc = this.settings.osc;
+    this.osc.configure(!!osc?.enabled, osc?.port ?? 8000);
+    const dx = this.settings.dmxOut;
+    this.dmxOut.configure(!!dx?.enabled, dx?.host ?? '255.255.255.255', dx?.universe ?? 1);
+    this.artnet.ignoreOwnUniverse = dx?.enabled ? (dx.universe & 0x7fff) : -1;
+    // a changed saved value (settings, or a fader released in the UI) becomes the live value;
+    // unchanged saved values leave live moves (dmxFader messages) alone
+    for (const f of dx?.faders ?? []) {
+      if (this.faderSaved[f.id] !== f.value) this.faderValues[f.id] = f.value;
+      this.faderSaved[f.id] = f.value;
+    }
     if (this.sim.count !== this.settings.simulatorCount) { this.sim.count = Math.max(0, Math.min(8, this.settings.simulatorCount)); void this.scanDacs(); }
     for (const p of projectors) if (!this.proj.has(p.id)) this.proj.set(p.id, { last: [], emitting: false, fps: 0, frames: 0, pps: 0, beamBlocked: false, safetyEvents: [], lastRender: 0 });
     for (const id of [...this.proj.keys()]) if (!projectors.find((p) => p.id === id)) this.proj.delete(id);
@@ -484,7 +541,7 @@ export class EngineCore {
       c.points = this.applyDmxTo(proj, c.points);
       if (this.scene.liveFx.length && c.points.length) c.points = applyEffects(c.points, this.scene.liveFx, this.scene.liveTime);
     }
-    const res = runPipeline(c.points, proj, { containsBeams: false, master: this.master, maxPoints, pps: proj.scanRate || 30000 });
+    const res = runPipeline(c.points, proj, { containsBeams: false, master: test ? Math.min(this.master, this.testPower) : this.master, maxPoints, pps: proj.scanRate || 30000 });
     const events = res.safetyEvents.slice();
     if (c.beamBlocked) events.push('Beam content blocked (beams not permitted on this projector)');
     for (const e of events) if (!this.safetyEvents.includes(e)) { this.safetyEvents.push(e); if (this.safetyEvents.length > 20) this.safetyEvents.shift(); }
@@ -560,6 +617,7 @@ export class EngineCore {
     try {
       this.scene.advance(dt);
       this.processDmx(dt);
+      this.beatTick();
       this.clock.tick();
       this.scene.timelineTick(this.clock.now(), this.clock.running);
     } catch (e) {
@@ -643,6 +701,14 @@ export class EngineCore {
       showName: this.scene.show?.name ?? null,
       currentCueId: this.scene.currentCueId,
       midi: this.midi.status(),
+      api: this.apiStatus(),
+      osc: this.osc.status(),
+      dmxOut: { enabled: this.dmxOut.enabled, packets: this.dmxOut.packets, error: this.dmxOut.error, faders: { ...this.faderValues } },
+      beat: {
+        bpm: Math.round(this.beat.bpm * 10) / 10, beat: this.beat.beatAt(performance.now() / 1000), source: this.beat.source, confidence: this.beat.confidence,
+        level: this.beat.level, bass: this.beat.bass, autoGo: this.autoGoBeats,
+        lastOnsetAgoMs: this.beat.lastOnsetAt < 0 ? -1 : Math.round(performance.now() - this.beat.lastOnsetAt * 1000),
+      },
       artnet: this.artnetStatus(),
       stats: {
         tickMs: +this.tickStats.last.toFixed(2), maxTickMs: +this.tickStats.max.toFixed(2), renderMs: +this.tickStats.render.toFixed(2),
@@ -684,6 +750,14 @@ export class EngineCore {
       case 'cueStop': this.scene.stopCue(m.cueId, m.fadeMs); break;
       case 'cueRelease': this.scene.release(m.cueId); break;
       case 'seqStep': this.scene.step(m.dir, this.projectors, origin); break;
+      case 'beatTap': this.beat.tap(performance.now() / 1000); break;
+      case 'dmxFader': this.faderValues[m.id] = Math.max(0, Math.min(255, Math.round(m.value))); break;
+      case 'beatSet': this.beat.setBpm(m.bpm, performance.now() / 1000); break;
+      case 'beatResync': this.beat.resync(performance.now() / 1000); break;
+      case 'beatNudge': this.beat.nudge(m.beats, performance.now() / 1000); break;
+      case 'beatAutoGo': this.autoGoBeats = Math.max(0, Math.round(m.every)); break;
+      case 'audioOnset': if (this.beat.source === 'audio') this.beat.onset(performance.now() / 1000); break;
+      case 'audioLevel': this.beat.level = Math.max(0, Math.min(1, m.level)); this.beat.bass = Math.max(0, Math.min(1, m.bass)); break;
       case 'setSequence': this.scene.sequence = m.ids.slice(); break;
       case 'stopAll': this.scene.stopAll(m.fadeMs ?? 0); break;
       case 'pause': this.scene.paused = true; break;
@@ -693,6 +767,8 @@ export class EngineCore {
         if (origin !== 'ui') return;
         if (m.on && !this.armed) { this.emit({ t: 'event', name: 'fault', data: { message: 'Arm output before using the test pattern' } }); return; }
         this.testPatternFor = m.on ? m.projectorId : undefined;
+        this.testPower = m.on ? Math.max(0.005, Math.min(1, m.power ?? 1)) : 1;
+        this.scene.testPatternName = m.on && m.pattern ? m.pattern : 'testpattern';
         break;
       case 'aim':
         if (origin !== 'ui') return;
@@ -729,6 +805,8 @@ export class EngineCore {
     for (const t of this.timers) clearInterval(t);
     this.midi.stop();
     this.artnet.stop();
+    this.osc.stop();
+    this.dmxOut.stop();
     const devs = [...this.dacs.values()];
     for (const rt of devs) rt.running = false;
     await Promise.all(devs.map(async (rt) => {
