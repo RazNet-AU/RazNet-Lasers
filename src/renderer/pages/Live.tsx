@@ -13,6 +13,8 @@ import { CueEditor } from '../components/CueEditor';
 import { Modal, NumberInput, ParamEditor, Tabs, confirmDialog, promptDialog } from '../components/ui';
 import { deepClone } from '../../shared/util';
 import { useLiveFx } from '../lib/liveFx';
+import { MasterOverlayFaders, PlaybackOverlayPanel, overlayActive } from '../components/PlaybackControls';
+import { colourFaderCss } from '../../shared/overlay';
 
 
 function fireQuick(cue: Cue) {
@@ -181,19 +183,29 @@ function AssignModal(props: { cues: Cue[]; current: string | null; onPick: (id: 
 function ActiveCues() {
   const st = useEngineStatus();
   const live = st?.live ?? [];
+  const [open, setOpen] = useState<string | null>(null);
   return (
     <div className="panel" style={{ padding: 10 }}>
-      <h3>Active <span className="grow" />{live.length > 0 && <button className="btn sm" onClick={() => engine.send({ t: 'stopAll', fadeMs: 500 })}>Stop all</button>}</h3>
+      <h3>Playbacks <span className="grow" />{live.length > 0 && <button className="btn sm" onClick={() => engine.send({ t: 'stopAll', fadeMs: 500 })}>Stop all</button>}</h3>
       {!live.length && <div className="dim small">Nothing playing</div>}
-      {live.map((l) => (
-        <div key={l.uid} className="row nowrap" style={{ padding: '2px 0' }}>
-          <span className={`badge ${l.source === 'timeline' ? 'info' : l.state === 'out' ? '' : 'ok'}`}>{l.source === 'timeline' ? 'TL' : l.state}</span>
-          <span className="grow" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{l.name}</span>
-          <div className="meter" style={{ width: 60 }}><div style={{ width: `${l.intensity * 100}%` }} /></div>
-          <span className="mono small" style={{ width: 44, textAlign: 'right' }}>{l.elapsed.toFixed(1)}s</span>
-          {l.source === 'live' && <button className="btn sm icon" onClick={() => engine.send({ t: 'cueStop', cueId: l.cueId })}>■</button>}
-        </div>
-      ))}
+      {live.length > 0 && <div className="dim small" style={{ marginBottom: 4 }}>Click a playback for its fader, FX overlay and colour. Each fader can be MIDI-learned.</div>}
+      {live.map((l) => {
+        const ov = st?.overlays?.[l.cueId];
+        const isOpen = open === l.cueId && l.source === 'live';
+        return (
+          <div key={l.uid}>
+            <div className="row nowrap" style={{ padding: '2px 0', cursor: l.source === 'live' ? 'pointer' : undefined }} onClick={() => l.source === 'live' && setOpen(isOpen ? null : l.cueId)}>
+              <span className={`badge ${l.source === 'timeline' ? 'info' : l.state === 'out' ? '' : 'ok'}`}>{l.source === 'timeline' ? 'TL' : l.state}</span>
+              <span className="grow" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{l.source === 'live' ? (isOpen ? '▾ ' : '▸ ') : ''}{l.name}</span>
+              {overlayActive(ov) && <span className="badge warn" title="Playback overlay active">{ov && ov.colour > 0.004 && <span className="swatch" style={{ background: colourFaderCss(ov.colour), width: 8, height: 8, marginRight: 3 }} />}FX</span>}
+              <div className="meter" style={{ width: 60 }}><div style={{ width: `${l.intensity * 100}%` }} /></div>
+              <span className="mono small" style={{ width: 44, textAlign: 'right' }}>{l.elapsed.toFixed(1)}s</span>
+              {l.source === 'live' && <button className="btn sm icon" onClick={(e) => { e.stopPropagation(); engine.send({ t: 'cueStop', cueId: l.cueId }); }}>■</button>}
+            </div>
+            {isOpen && <PlaybackOverlayPanel cueId={l.cueId} />}
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -249,7 +261,8 @@ function QuickAccess(props: { show: Show; onSaveCue: (c: Cue) => Promise<void> }
       )}
       {tab === 'effects' && (
         <div className="col">
-          <div className="muted small">Live FX apply on top of everything currently playing.</div>
+          <div className="muted small">Live FX apply on top of everything currently playing. For FX on one playback only, open it in the Playbacks panel.</div>
+          <MasterOverlayFaders />
           <div className="row">
             <select value="" onChange={(e) => { if (e.target.value) { const n = newEffect(e.target.value); set([...fx, n]); setOpenFx(n.id); } }}>
               <option value="">+ Add live effect…</option>

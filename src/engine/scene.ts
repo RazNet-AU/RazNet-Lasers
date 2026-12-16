@@ -7,6 +7,8 @@ import { renderCue } from '../shared/content';
 import { applyEffects, scaleIntensity } from '../shared/effects';
 import { renderGenerator } from '../shared/generators';
 import { defaultCue } from '../shared/defaults';
+import { applyOverlay, defaultMasterOverlay, defaultOverlay, type MasterOverlay, type PlaybackOverlay } from '../shared/overlay';
+import { clamp } from '../shared/util';
 import type { EngineAssets } from './assets';
 import { log } from './log';
 
@@ -37,6 +39,9 @@ export class Scene {
   paused = false;
   masterSpeed = 1;
   liveFx: EffectInstance[] = [];
+  /** per-cue playback overlays (level fader, overlay FX, FX amount, colour); kept across re-triggers */
+  overlays = new Map<string, PlaybackOverlay>();
+  masterOverlay: MasterOverlay = defaultMasterOverlay();
   /** generator used for the test-pattern output */
   testPatternName = 'testpattern';
   sequence: string[] = [];
@@ -133,11 +138,49 @@ export class Scene {
     }
     // re-trigger of the same cue restarts it
     for (const inst of active) this.beginOut(inst, cue.transition === 'cut' ? 0.0001 : Math.max(0.05, tr));
+    const ov = this.overlays.get(cueId);
+    if (ov && ov.level <= 0 && source !== 'fader') ov.level = 1;
     const inst: Instance = { uid: `i${++uidN}`, cue, start: t + delay, fadeIn, outStart: null, outDur: 0, source };
     this.live.push(inst);
     this.currentCueId = cueId;
     this.onEvent?.('cueStarted', { cueId, uid: inst.uid, source });
     return true;
+  }
+
+  /**
+   * Updates a playback overlay. Like a console playback fader, raising the level of a cue
+   * that isn't running starts it, and pulling it to zero stops it.
+   */
+  setOverlay(cueId: string, patch: Partial<PlaybackOverlay>, projectors: Projector[]) {
+    if (!this.cues.has(cueId)) return;
+    const ov = this.overlays.get(cueId) ?? defaultOverlay();
+    const running = this.live.some((i) => i.cue.id === cueId && i.outStart === null);
+    if (patch.level !== undefined) {
+      const lv = clamp(patch.level, 0, 1);
+      if (lv > 0 && !running) { ov.level = lv; this.overlays.set(cueId, ov); this.go(cueId, projectors, 'fader'); }
+      else if (lv <= 0 && running && ov.level > 0) this.stopCue(cueId, 0);
+      ov.level = lv;
+    }
+    if (patch.fxAmount !== undefined) ov.fxAmount = clamp(patch.fxAmount, 0, 1);
+    if (patch.colour !== undefined) ov.colour = clamp(patch.colour, 0, 1);
+    if (patch.fx !== undefined) ov.fx = patch.fx;
+    this.overlays.set(cueId, ov);
+  }
+
+  clearOverlay(cueId: string) {
+    this.overlays.delete(cueId);
+  }
+
+  /** the operator's live FX and the master FX amount / colour, on top of everything */
+  applyLive(points: LaserPoint[]): LaserPoint[] {
+    if (!points.length) return points;
+    const m = this.masterOverlay;
+    if (!this.liveFx.length && !(m.colour > 0)) return points;
+    return applyOverlay(points, this.liveFx, m.fxAmount, m.colour, this.liveTime);
+  }
+
+  private overlayLevel(cueId: string) {
+    return this.overlays.get(cueId)?.level ?? 1;
   }
 
   release(cueId: string) {
@@ -186,7 +229,7 @@ export class Scene {
 
   /** cues currently audible with their intensity (live instances and timeline cue blocks) */
   activeCueLevels(timeline: { enabled: boolean; T: number }): { cue: Cue; level: number }[] {
-    const out = this.live.map((i) => ({ cue: i.cue, level: this.level(i) })).filter((x) => x.level > 0.001);
+    const out = this.live.map((i) => ({ cue: i.cue, level: this.level(i) * this.overlayLevel(i.cue.id) })).filter((x) => x.level > 0.001);
     if (timeline.enabled && this.show) {
       for (const { block, level } of this.activeBlocks(timeline.T)) {
         const c = block.cueId ? this.cues.get(block.cueId) : undefined;
@@ -201,7 +244,7 @@ export class Scene {
       uid: i.uid,
       cueId: i.cue.id,
       name: i.cue.name,
-      intensity: this.level(i),
+      intensity: this.level(i) * this.overlayLevel(i.cue.id),
       elapsed: Math.max(0, this.liveTime - i.start),
       state: i.outStart !== null ? 'out' : this.liveTime - i.start < i.fadeIn ? 'in' : 'on',
       source: 'live',
@@ -272,12 +315,14 @@ export class Scene {
 
     for (const inst of this.live) {
       if (!this.targets(inst.cue, projectors).includes(proj.id)) continue;
-      const k = this.level(inst);
+      const ov = this.overlays.get(inst.cue.id);
+      const k = this.level(inst) * (ov?.level ?? 1);
       if (k <= 0.001) continue;
       const tau = Math.max(0, this.liveTime - inst.start) * inst.cue.speed;
       const r = renderCue(inst.cue, tau, this.assets);
       if (r.finished && inst.outStart === null) this.beginOut(inst, inst.cue.fadeOutMs / 1000);
-      add(scaleIntensity(r.points, k), r.beam);
+      const pts = ov ? applyOverlay(r.points, ov.fx, ov.fxAmount, ov.colour, this.liveTime) : r.points;
+      add(scaleIntensity(pts, k), r.beam);
     }
 
     if (timeline.enabled && this.show) {
@@ -308,7 +353,7 @@ export class Scene {
     }
 
     let points = join(parts);
-    if (applyLiveFx && this.liveFx.length && points.length) points = applyEffects(points, this.liveFx, this.liveTime);
+    if (applyLiveFx) points = this.applyLive(points);
     return { points, beamBlocked, hasContent: points.length > 0 };
   }
 }

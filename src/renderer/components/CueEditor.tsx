@@ -6,6 +6,7 @@ import { renderCue } from '../../shared/content';
 import { deepClone, defaultsFor, uid } from '../../shared/util';
 import { useApp, uiAssets } from '../lib/store';
 import { captureNextKey, keyLabel, midiLearn, bindingLabel } from '../lib/control';
+import { MidiLearnButton } from './PlaybackControls';
 import { renderThumbnail } from '../lib/render';
 import { LaserView } from './LaserView';
 import { Check, Field, Modal, NumberInput, ParamEditor, Select, Tabs, promptDialog } from './ui';
@@ -188,6 +189,13 @@ export function CueEditor(props: { cue: Cue; onClose: () => void; onSaved?: (c: 
                 <button className="btn sm" onClick={() => { setListening('midi'); midiLearn((b) => { setListening(null); set({ midi: b }); }); }}>MIDI learn</button>
                 <button className="btn sm" onClick={() => { midiLearn(null); setListening(null); set({ midi: null }); }}>Clear</button>
               </div>
+              <div className="row">
+                <span className="muted" style={{ width: 120 }}>MIDI faders</span>
+                <span className="small muted">Level</span><MidiLearnButton cueId={cue.id} param="level" />
+                <span className="small muted">FX amount</span><MidiLearnButton cueId={cue.id} param="fxAmount" />
+                <span className="small muted">Colour</span><MidiLearnButton cueId={cue.id} param="colour" />
+              </div>
+              <p className="muted small">A level fader works like a console playback: raising it starts the cue and pulling it to zero stops it. FX amount and colour act on the playback's overlay (Live → Playbacks). Right-click a mapping to clear it.</p>
               <p className="muted small">Cues can also be fired by clicking/touching cue buttons, by Stream Deck / Companion through the local control API (Settings → Remote control), or from timecode markers.</p>
             </div>
           )}

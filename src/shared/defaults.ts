@@ -50,6 +50,7 @@ export function defaultSettings(): AppSettings {
     midiEnabled: false,
     midiInput: '',
     midiGlobal: {},
+    midiControls: [],
     timecode: { source: 'internal', fps: 30, offsetSec: 0, freewheelMs: 2000, lossAction: 'pause' },
     ltcInputDevice: '',
     ltcInputChannel: 0,

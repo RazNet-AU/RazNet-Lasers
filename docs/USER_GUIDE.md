@@ -58,10 +58,17 @@ You can switch the active show here.
 * **Quick access:**
   * graphics, animations, beams and imported ILDA files, fired instantly as temporary cues;
   * **Text:** type, then Enter to project;
-  * **FX:** live effects layered over everything that's playing.
+  * **FX:** live effects layered over everything that's playing, with master *FX amount* and *Colour* faders.
+* **Playbacks panel** (right side): click a running cue to open its controls.
+  * **Level:** that playback's own fader. Raising it starts the cue if it isn't running, and pulling it to zero stops it, like a lighting console playback. Firing the cue another way brings it back at full level.
+  * **Overlay FX:** effects added on top of just that playback, on top of the cue's own effects. They stay with the cue until you press *Reset playback*.
+  * **FX amount:** dry/wet for the overlay FX. 0 % = no effect, 100 % = full effect.
+  * **Colour:** bottom of the fader = the cue's own colours; then red → yellow → green → cyan → blue → magenta; the top tenth = white.
+  * A playback with overlay FX, a colour or a lowered fader shows an **FX** badge.
+  * **MIDI:** every fader has a *MIDI* button. Click it and move a fader or knob on your controller. Right-click it to clear the mapping.
 * **Triggers:**
   * keyboard keys per cue, plus global hotkeys;
-  * MIDI note or CC per cue (MIDI learn);
+  * MIDI note or CC per cue (MIDI learn), plus MIDI faders for each cue's level, FX amount and colour;
   * touch or mouse;
   * Stream Deck, through hotkeys or the remote API;
   * timecode markers.
@@ -284,7 +291,7 @@ Settings are grouped into:
 * **Safety:** arm checklist, UI-freeze blackout, master limit, default fade.
 * **Output & DAC**
 * **Keyboard shortcuts:** global actions.
-* **MIDI:** enable, input, MIDI learn for global actions. MIDI is read natively by the laser engine, so MIDI triggers and MTC keep working if the UI reloads.
+* **MIDI:** enable, input, MIDI learn for global actions, and **MIDI faders & knobs**: a list of every fader mapping (master or per cue: level, FX amount, colour), where you can add or remove them, even for cues that aren't playing. MIDI is read natively by the laser engine, so MIDI triggers and MTC keep working if the UI reloads.
 * **Timecode:** defaults.
 * **Audio:** output device.
 * **Interface & preview:** glow, blanking preview, line width, button size, the setup wizard.
