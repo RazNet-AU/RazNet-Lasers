@@ -1,6 +1,11 @@
 # Changelog
 
-## Unreleased
+## v1.2.0
+
+### Downloads
+
+* `RazNet-Laser-Studio-Setup-1.2.0.exe`: the Windows 10/11 x64 installer. It isn't code-signed, so SmartScreen asks for confirmation. Installs from v1.1.0 on are offered this update automatically (Settings → Updates).
+* `net.raznet.laserstudio.streamDeckPlugin`: the Stream Deck plugin.
 
 ### New
 
