@@ -1,5 +1,23 @@
 # Changelog
 
+## v1.2.0
+
+### Downloads
+
+* `RazNet-Laser-Studio-Setup-1.2.0.exe`: the Windows 10/11 x64 installer. It isn't code-signed, so SmartScreen asks for confirmation. Installs from v1.1.0 on are offered this update automatically (Settings → Updates).
+* `net.raznet.laserstudio.streamDeckPlugin`: the Stream Deck plugin.
+
+### New
+
+* **Playback overlays:** click a running cue in the Live page's *Playbacks* panel to give just that playback its own level fader, brightness, zoom, overlay effects, FX amount (dry/wet) and colour. A level fader works like a console playback: raise it to start the cue, pull it to zero to stop it.
+* **MIDI faders and knobs:** MIDI-learn any playback's level, brightness, zoom, FX amount or colour, and the master level, zoom, FX amount and colour. Learn from the fader itself, the Cue editor (Triggers), or Settings → MIDI. Faders are read in the engine, so they keep working if the UI reloads.
+* **Pincushion correction:** Laser Setup → Geometry and the commissioning wizard have *Pincushion X/Y* sliders that straighten edges which bow in or out. The wizard's fit step also has the keystone sliders now.
+
+### Fixed
+
+* **Colour shift** no longer cuts off the end of the last shape in a frame. The colour now wraps around the looping frame, and the frame still starts and ends blanked.
+* Clearer hints in Laser Setup and the wizard for keystone, pincushion, colour shift and a mirrored output.
+
 ## v1.1.0
 
 ### Downloads

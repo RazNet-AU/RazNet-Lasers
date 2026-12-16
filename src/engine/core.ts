@@ -29,6 +29,7 @@ import type { SafetyZone } from '../shared/types';
 import { applyDmx, decodeFixture, dmxControl, dmxPlaybackSpeed, dmxRotSpeed, footprint, rawChannels, type DmxControlAction, type DmxRuntime } from '../shared/dmx';
 import type { Preset, EffectInstance } from '../shared/types';
 import { bindingMatches, type MidiEvent } from '../shared/midi';
+import { midiToFader, type PlaybackOverlay } from '../shared/overlay';
 import { ShowClock } from './clock';
 import { Scene } from './scene';
 import { EngineAssets } from './assets';
@@ -194,10 +195,27 @@ export class EngineCore {
         return;
       }
     }
+    // faders / knobs: CC value (or note velocity, 0 on release) drives level, FX amount or colour
+    for (const mc of this.settings.midiControls ?? []) {
+      if (!bindingMatches(mc.binding, e)) continue;
+      this.setOverlay(mc.cueId, { [mc.param]: e.on || e.type === 'cc' ? midiToFader(e.value) : 0 });
+    }
     for (const c of this.scene.cues.values()) {
       if (!bindingMatches(c.midi, e)) continue;
       if (e.on) this.scene.go(c.id, this.projectors, 'midi'); else this.scene.release(c.id);
     }
+  }
+
+  /** playback overlay or (cueId null) master: level → master intensity, FX amount / colour → live FX */
+  setOverlay(cueId: string | null, patch: Partial<PlaybackOverlay>) {
+    if (cueId) { this.scene.setOverlay(cueId, patch, this.projectors); return; }
+    // master level and master brightness are the same thing: the master intensity
+    const lv = patch.brightness ?? patch.level;
+    if (lv !== undefined) this.master = Math.max(0, Math.min(this.settings.masterIntensityLimit, lv));
+    if (patch.zoom !== undefined) this.scene.masterOverlay.zoom = Math.max(0, Math.min(1, patch.zoom));
+    const m = this.scene.masterOverlay;
+    if (patch.fxAmount !== undefined) m.fxAmount = Math.max(0, Math.min(1, patch.fxAmount));
+    if (patch.colour !== undefined) m.colour = Math.max(0, Math.min(1, patch.colour));
   }
 
   runGlobalAction(action: string, origin: string) {
@@ -526,7 +544,7 @@ export class EngineCore {
       parts.push(...runPipeline(this.applyDmxTo(proj, c.points), { ...proj, safety: draftSafety }, { containsBeams: false, master: power, maxPoints: Math.floor(maxPoints / 2), pps: proj.scanRate || 30000 }).points);
     }
     // outlines are already in output space: identity geometry, no masking (they trace the zone edges)
-    const ident = { ...proj, geometry: { scaleX: 1, scaleY: 1, offsetX: 0, offsetY: 0, rotation: 0, invertX: false, invertY: false, swapXY: false, keystoneX: 0, keystoneY: 0 }, safety: { ...draftSafety, zones: [], minLitExtent: 0 } };
+    const ident = { ...proj, geometry: { scaleX: 1, scaleY: 1, offsetX: 0, offsetY: 0, rotation: 0, invertX: false, invertY: false, swapXY: false, keystoneX: 0, keystoneY: 0, pincushionX: 0, pincushionY: 0 }, safety: { ...draftSafety, zones: [], minLitExtent: 0 } };
     parts.push(...runPipeline(aimFrame(a.area, a.zones), ident, { containsBeams: false, master: power, maxPoints: Math.floor(maxPoints / (a.content ? 2 : 1)), pps: proj.scanRate || 30000 }).points);
     return { points: parts, beamBlocked: false, safetyEvents: [`Aiming mode – ${Math.round(power * 100)} % power`] };
   }
@@ -539,7 +557,7 @@ export class EngineCore {
     const c = this.scene.compose(proj, this.projectors, { enabled: this.clock.timelineEnabled, T }, test, false);
     if (!test) {
       c.points = this.applyDmxTo(proj, c.points);
-      if (this.scene.liveFx.length && c.points.length) c.points = applyEffects(c.points, this.scene.liveFx, this.scene.liveTime);
+      c.points = this.scene.applyLive(c.points);
     }
     const res = runPipeline(c.points, proj, { containsBeams: false, master: test ? Math.min(this.master, this.testPower) : this.master, maxPoints, pps: proj.scanRate || 30000 });
     const events = res.safetyEvents.slice();
@@ -696,6 +714,8 @@ export class EngineCore {
       live,
       paused: this.scene.paused,
       master: this.master,
+      overlays: Object.fromEntries(this.scene.overlays),
+      masterOverlay: this.scene.masterOverlay,
       masterSpeed: this.scene.masterSpeed,
       showId: this.scene.show?.id ?? null,
       showName: this.scene.show?.name ?? null,
@@ -763,6 +783,8 @@ export class EngineCore {
       case 'pause': this.scene.paused = true; break;
       case 'resume': this.scene.paused = false; break;
       case 'liveFx': this.scene.liveFx = m.effects; break;
+      case 'overlay': this.setOverlay(m.cueId, m.patch); break;
+      case 'overlayClear': this.scene.clearOverlay(m.cueId); break;
       case 'testPattern':
         if (origin !== 'ui') return;
         if (m.on && !this.armed) { this.emit({ t: 'event', name: 'fault', data: { message: 'Arm output before using the test pattern' } }); return; }

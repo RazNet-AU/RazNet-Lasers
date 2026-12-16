@@ -69,8 +69,11 @@ export function LaserSetupPage() {
               <Slider label="Offset X" value={g.offsetX} min={-1} max={1} onChange={(offsetX) => set({ geometry: { ...g, offsetX } })} />
               <Slider label="Offset Y" value={g.offsetY} min={-1} max={1} onChange={(offsetY) => set({ geometry: { ...g, offsetY } })} />
               <Slider label="Rotation (°)" value={g.rotation} min={-180} max={180} step={0.5} onChange={(rotation) => set({ geometry: { ...g, rotation } })} />
-              <Slider label="Keystone X" value={g.keystoneX} min={-0.5} max={0.5} onChange={(keystoneX) => set({ geometry: { ...g, keystoneX } })} />
-              <Slider label="Keystone Y" value={g.keystoneY} min={-0.5} max={0.5} onChange={(keystoneY) => set({ geometry: { ...g, keystoneY } })} />
+              <Slider label="Keystone X (top vs bottom width)" value={g.keystoneX} min={-0.5} max={0.5} onChange={(keystoneX) => set({ geometry: { ...g, keystoneX } })} />
+              <Slider label="Keystone Y (left vs right height)" value={g.keystoneY} min={-0.5} max={0.5} onChange={(keystoneY) => set({ geometry: { ...g, keystoneY } })} />
+              <Slider label="Pincushion X (bowed left/right edges)" value={g.pincushionX ?? 0} min={-0.3} max={0.3} onChange={(pincushionX) => set({ geometry: { ...g, pincushionX } })} />
+              <Slider label="Pincushion Y (bowed top/bottom edges)" value={g.pincushionY ?? 0} min={-0.3} max={0.3} onChange={(pincushionY) => set({ geometry: { ...g, pincushionY } })} />
+              <div className="muted small">With the test pattern on: square up the frame with keystone, then straighten bowed edges with pincushion. If the colour bars read blue–green–red (left to right), tick <b>Invert X</b>.</div>
               <div className="row" style={{ marginTop: 6 }}>
                 <Check label="Invert X" checked={g.invertX} onChange={(invertX) => set({ geometry: { ...g, invertX } })} />
                 <Check label="Invert Y" checked={g.invertY} onChange={(invertY) => set({ geometry: { ...g, invertY } })} />
@@ -98,7 +101,7 @@ export function LaserSetupPage() {
               <Slider label="Blank dwell after jump (pts)" value={o.blankDwellPost} min={0} max={30} step={1} onChange={(blankDwellPost) => set({ optimisation: { ...o, blankDwellPost } })} />
               <Slider label="Corner dwell (pts)" value={o.cornerDwell} min={0} max={20} step={1} onChange={(cornerDwell) => set({ optimisation: { ...o, cornerDwell } })} />
               <Slider label="Corner angle threshold (°)" value={o.cornerAngle} min={5} max={170} step={1} onChange={(cornerAngle) => set({ optimisation: { ...o, cornerAngle } })} />
-              <Slider label="Colour shift / blanking delay (pts)" value={o.colorShift} min={0} max={20} step={1} onChange={(colorShift) => set({ optimisation: { ...o, colorShift } })} />
+              <Slider label="Colour shift / blanking delay (pts) – raise until line tails and gaps disappear" value={o.colorShift} min={0} max={20} step={1} onChange={(colorShift) => set({ optimisation: { ...o, colorShift } })} />
               <p className="muted small">Blanking behaviour: dwell points let galvos settle before/after blanked moves; colour shift delays colour relative to position to compensate scanner lag (adjust until lines start and end exactly at corners).</p>
             </div>
           )}

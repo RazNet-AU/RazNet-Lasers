@@ -74,7 +74,7 @@ export function CommissionWizard(props: { projectorId: string; onClose: () => vo
       `* Date: ${new Date(at).toLocaleString()}`,
       `* DAC: ${dac ? `${dac.name} (${dac.driver}${dac.simulated ? ', SIMULATED' : ''}, firmware ${dac.firmware})` : p.dacKey}`,
       `* Scan rate: ${p.scanRate} pps · max ${p.maxFps} fps`,
-      `* Geometry: scale ${g.scaleX.toFixed(2)} × ${g.scaleY.toFixed(2)}, offset ${g.offsetX.toFixed(2)} / ${g.offsetY.toFixed(2)}, rotation ${g.rotation}°, invert X ${g.invertX}, invert Y ${g.invertY}, swap XY ${g.swapXY}`,
+      `* Geometry: scale ${g.scaleX.toFixed(2)} × ${g.scaleY.toFixed(2)}, offset ${g.offsetX.toFixed(2)} / ${g.offsetY.toFixed(2)}, rotation ${g.rotation}°, keystone ${g.keystoneX.toFixed(2)} / ${g.keystoneY.toFixed(2)}, pincushion ${(g.pincushionX ?? 0).toFixed(2)} / ${(g.pincushionY ?? 0).toFixed(2)}, invert X ${g.invertX}, invert Y ${g.invertY}, swap XY ${g.swapXY}`,
       `* Colour: R ${c.red.toFixed(2)} G ${c.green.toFixed(2)} B ${c.blue.toFixed(2)}, gamma ${c.gamma}, min level ${c.minLevel}, max brightness ${c.maxBrightness}`,
       `* Scanner: blank dwell ${o.blankDwellPre}/${o.blankDwellPost}, corner dwell ${o.cornerDwell} @ ${o.cornerAngle}°, colour shift ${o.colorShift}`,
       `* Safety: max size ${p.safety.maxSize}, ${p.safety.zones.length} masking zone(s), output area ${JSON.stringify(p.safety.outputArea ?? 'full')} (${p.safety.outputAreaMode ?? 'cut'}), beams ${p.safety.allowBeams ? 'PERMITTED' : 'blocked'}`,
@@ -155,6 +155,11 @@ export function CommissionWizard(props: { projectorId: string; onClose: () => vo
               <Slider label="Offset X" value={g.offsetX} min={-1} max={1} onChange={(offsetX) => setP({ geometry: { ...g, offsetX } })} />
               <Slider label="Offset Y" value={g.offsetY} min={-1} max={1} onChange={(offsetY) => setP({ geometry: { ...g, offsetY } })} />
               <Slider label="Rotation (°)" value={g.rotation} min={-180} max={180} step={0.5} onChange={(rotation) => setP({ geometry: { ...g, rotation } })} />
+              <Slider label="Keystone X (top vs bottom width)" value={g.keystoneX} min={-0.5} max={0.5} onChange={(keystoneX) => setP({ geometry: { ...g, keystoneX } })} />
+              <Slider label="Keystone Y (left vs right height)" value={g.keystoneY} min={-0.5} max={0.5} onChange={(keystoneY) => setP({ geometry: { ...g, keystoneY } })} />
+              <Slider label="Pincushion X (bowed left/right edges)" value={g.pincushionX ?? 0} min={-0.3} max={0.3} onChange={(pincushionX) => setP({ geometry: { ...g, pincushionX } })} />
+              <Slider label="Pincushion Y (bowed top/bottom edges)" value={g.pincushionY ?? 0} min={-0.3} max={0.3} onChange={(pincushionY) => setP({ geometry: { ...g, pincushionY } })} />
+              <div className="muted small">A projector mounted below or above the wall draws a wider top or bottom – correct it with keystone. Edges that curve in or out are corrected with pincushion.</div>
             </>
           )}
           {step === 5 && (
@@ -177,7 +182,7 @@ export function CommissionWizard(props: { projectorId: string; onClose: () => vo
               <Slider label="Blank dwell before (pts)" value={o.blankDwellPre} min={0} max={30} step={1} onChange={(blankDwellPre) => setP({ optimisation: { ...o, blankDwellPre } })} />
               <Slider label="Blank dwell after (pts)" value={o.blankDwellPost} min={0} max={30} step={1} onChange={(blankDwellPost) => setP({ optimisation: { ...o, blankDwellPost } })} />
               <Slider label="Colour shift (pts)" value={o.colorShift} min={0} max={20} step={1} onChange={(colorShift) => setP({ optimisation: { ...o, colorShift } })} />
-              <div className="muted small">Rounded corners → more corner dwell or lower scan rate · tails at line ends → colour shift · faint connecting lines → more blank dwell · flicker → fewer points or higher scan rate.</div>
+              <div className="muted small">Rounded corners → more corner dwell or lower scan rate · a lit tail where a shape starts and a gap where it ends → raise colour shift (1 point at a time; usually 2–8) · faint connecting lines → more blank dwell · flicker → fewer points or higher scan rate.</div>
               {TUNE_ITEMS.map((s, i) => <Check key={s} label={s} checked={tune[i]} onChange={(v) => setTune(tune.map((x, j) => (j === i ? v : x)))} />)}
             </>
           )}

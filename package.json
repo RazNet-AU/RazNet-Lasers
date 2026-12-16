@@ -1,7 +1,7 @@
 {
   "name": "raznet-laser-studio",
   "productName": "RazNet Laser Studio",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "ILDA laser show control software for the Helios Laser DAC",
   "main": "dist/main.js",
   "author": "RazNet",

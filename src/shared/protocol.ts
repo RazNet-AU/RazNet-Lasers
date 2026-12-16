@@ -1,5 +1,6 @@
 // Messages exchanged with the laser output engine process.
 
+import type { MasterOverlay, PlaybackOverlay } from './overlay';
 import type { AppSettings, ArtnetMode, SafetyZone, Cue, DacConfig, DacInfo, EffectInstance, Preset, Projector, Show, TimecodeConfig, TimecodeFps, TimecodeSource } from './types';
 
 export type ClockCommand = 'play' | 'pause' | 'stop' | 'seek';
@@ -36,6 +37,9 @@ export type UiToEngine =
   | { t: 'pause' }
   | { t: 'resume' }
   | { t: 'liveFx'; effects: EffectInstance[] }
+  /** playback overlay (cueId null = master: level → master intensity, fxAmount / colour → live FX) */
+  | { t: 'overlay'; cueId: string | null; patch: Partial<PlaybackOverlay> }
+  | { t: 'overlayClear'; cueId: string }
   | { t: 'testPattern'; projectorId: string | null; on: boolean; pattern?: string; /** power cap 0..1 for low-power commissioning */ power?: number }
   | { t: 'aim'; projectorId: string; on: boolean; power?: number; content?: boolean; zones?: SafetyZone[]; area?: { x1: number; y1: number; x2: number; y2: number } }
   | { t: 'clock'; cmd: ClockCommand; time?: number }
@@ -114,6 +118,9 @@ export interface EngineStatus {
   paused: boolean;
   master: number;
   masterSpeed: number;
+  /** playback overlays by cue id, and the master FX amount / colour */
+  overlays: Record<string, PlaybackOverlay>;
+  masterOverlay: MasterOverlay;
   showId: string | null;
   showName: string | null;
   currentCueId: string | null;

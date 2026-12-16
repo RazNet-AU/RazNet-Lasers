@@ -3,6 +3,8 @@ import type { AppSettings, Hotkeys, TimecodeFps } from '../../shared/types';
 import { TC_RATES } from '../../shared/timecode';
 import { useApp } from '../lib/store';
 import { call } from '../lib/api';
+import { MidiLearnButton } from '../components/PlaybackControls';
+import { OVERLAY_PARAM_LABELS, type OverlayParam } from '../../shared/overlay';
 import { ACTION_LABELS, bindingLabel, captureNextKey, getMidiState, keyLabel, midiLearn, onMidi, type GlobalAction } from '../lib/control';
 import { Check, Field, NumberInput, Select, Slider, Tabs, confirmDialog } from '../components/ui';
 import { ArtnetPanel } from '../components/ArtnetPanel';
@@ -82,6 +84,8 @@ export function SettingsPage() {
                     <button className="btn sm" onClick={() => { const g = { ...settings.midiGlobal }; delete g[a]; set({ midiGlobal: g }); }}>Clear</button></td></tr>
               ))}
             </tbody></table>
+            <h3 style={{ marginTop: 10 }}>MIDI faders &amp; knobs</h3>
+            <MidiFaderTable />
             <p className="muted small">Per-cue MIDI mapping: Cue editor → Triggers → MIDI learn. MIDI Timecode is always accepted from the selected input when the timecode source is MTC.</p>
           </div>
         )}
@@ -149,6 +153,36 @@ export function SettingsPage() {
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+function MidiFaderTable() {
+  const { settings, saveSettings, cues } = useApp();
+  const controls = settings.midiControls ?? [];
+  const [cueId, setCueId] = useState<string>('');
+  const [param, setParam] = useState<OverlayParam>('level');
+  const name = (id: string | null) => (id === null ? 'Master' : cues.find((c) => c.id === id)?.name ?? '(deleted cue)');
+  return (
+    <div className="col">
+      <table className="tbl"><tbody>
+        {controls.map((c) => (
+          <tr key={c.id}><td>{name(c.cueId)}</td><td>{OVERLAY_PARAM_LABELS[c.param]}</td><td><span className="badge info">{bindingLabel(c.binding)}</span></td>
+            <td><button className="btn sm" onClick={() => void saveSettings({ midiControls: controls.filter((x) => x.id !== c.id) })}>Remove</button></td></tr>
+        ))}
+        {!controls.length && <tr><td className="dim small">No faders mapped yet.</td></tr>}
+      </tbody></table>
+      <div className="row">
+        <select value={cueId} onChange={(e) => setCueId(e.target.value)}>
+          <option value="">Master</option>
+          {cues.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+        </select>
+        <select value={param} onChange={(e) => setParam(e.target.value as OverlayParam)}>
+          {(Object.keys(OVERLAY_PARAM_LABELS) as OverlayParam[]).map((p) => <option key={p} value={p}>{OVERLAY_PARAM_LABELS[p]}</option>)}
+        </select>
+        <MidiLearnButton cueId={cueId || null} param={param} />
+      </div>
+      <p className="muted small">Map a fader or knob to the master or to one cue's level, FX amount or colour. Brightness only dims (Level also starts / stops the cue). Zoom: centre = 100 %, bottom = 0 %, top = 200 %. Colour: bottom of the fader = the cue's own colours, then round the colour wheel, top = white. For the master, Level and Brightness are both the master intensity.</p>
     </div>
   );
 }

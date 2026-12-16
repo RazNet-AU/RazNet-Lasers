@@ -79,6 +79,14 @@ export interface EffectInstance {
 export type TransitionType = 'cut' | 'crossfade' | 'fadeThroughBlack';
 export type TriggerMode = 'go' | 'toggle' | 'flash';
 
+/** A MIDI fader/knob mapped to a playback's level, FX amount or colour (cueId null = master). */
+export interface MidiControl {
+  id: string;
+  binding: MidiBinding;
+  cueId: string | null;
+  param: 'level' | 'brightness' | 'zoom' | 'fxAmount' | 'colour';
+}
+
 export interface MidiBinding {
   type: 'note' | 'cc';
   channel: number; // 0-15, -1 = any
@@ -252,6 +260,10 @@ export interface ProjectorGeometry {
   swapXY: boolean;
   keystoneX: number;
   keystoneY: number;
+  /** bow correction for the left/right edges (negative straightens sides that bow outwards) */
+  pincushionX?: number;
+  /** bow correction for the top/bottom edges */
+  pincushionY?: number;
 }
 
 export interface ProjectorColor {
@@ -440,6 +452,8 @@ export interface AppSettings {
   midiEnabled: boolean;
   midiInput: string;
   midiGlobal: Partial<Record<keyof Hotkeys, MidiBinding>>;
+  /** MIDI faders / knobs mapped to playback level, FX amount and colour */
+  midiControls: MidiControl[];
   timecode: TimecodeConfig;
   ltcInputDevice: string;
   /** 0-based channel of the LTC input device that carries timecode */
