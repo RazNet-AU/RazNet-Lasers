@@ -1,5 +1,5 @@
 // Output pipeline: turns composed scene points into a scanner-safe frame for one projector.
-//   1. projector geometry (scale / offset / rotation / keystone / invert / swap)
+//   1. projector geometry (scale / offset / rotation / keystone / pincushion / invert / swap)
 //   2. safety: max size clamp, masking zones, static-beam protection
 //   3. scanner optimisation: blank jumps with dwell, lit interpolation, corner dwell, colour shift
 //   4. colour calibration: per-channel gain, gamma, diode threshold, brightness limit
@@ -27,6 +27,12 @@ export function applyGeometry(points: LaserPoint[], proj: Projector): LaserPoint
     // simple keystone: scale x by y-position and y by x-position
     if (g.keystoneX) x *= 1 + g.keystoneX * y;
     if (g.keystoneY) y *= 1 + g.keystoneY * x;
+    // pincushion / barrel: bends the edges, strongest at the ends of each axis
+    if (g.pincushionX || g.pincushionY) {
+      const px = g.pincushionX ?? 0, py = g.pincushionY ?? 0, x0 = x;
+      x *= 1 + px * y * y;
+      y *= 1 + py * x0 * x0;
+    }
     x += g.offsetX; y += g.offsetY;
     if (g.invertX) x = -x;
     if (g.invertY) y = -y;
@@ -155,15 +161,22 @@ export function optimise(points: LaserPoint[], proj: Projector): LaserPoint[] {
   // End blanked so a DAC holding its last point never leaves a static beam.
   if (last && isLit(last)) for (let k = 0; k < Math.max(2, o.blankDwellPre); k++) out.push(blankAt(last.x, last.y));
 
-  // colour shift: delay colour relative to position to compensate scanner lag
+  // colour shift: delay colour relative to position to compensate scanner lag. The frame
+  // loops, so colour wraps from the end to the start: shapes keep their tails, and the
+  // frame still starts and ends blanked as long as the blank padding covers the shift.
   const shift = Math.round(o.colorShift);
   if (shift > 0 && out.length > shift) {
-    const shifted: LaserPoint[] = out.map((p, i) => {
-      const src = out[i - shift];
-      if (!src) return { ...p, r: 0, g: 0, b: 0, blank: true };
+    const n = out.length;
+    // pad the end with blanks so the wrapped colour never lights the frame's first points
+    let pad = 0;
+    for (let i = n - 1; i >= 0 && !isLit(out[i]); i--) pad++;
+    const tail = out[n - 1];
+    for (let k = pad; k < shift + 1; k++) out.push({ ...tail, r: 0, g: 0, b: 0, blank: true });
+    const m = out.length;
+    return out.map((p, i) => {
+      const src = out[(i - shift + m) % m];
       return { ...p, r: src.r, g: src.g, b: src.b, blank: src.blank };
     });
-    return shifted;
   }
   return out;
 }

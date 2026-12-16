@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### New
+
+* **Pincushion correction:** Laser Setup → Geometry and the commissioning wizard have *Pincushion X/Y* sliders that straighten edges which bow in or out. The wizard's fit step also has the keystone sliders now.
+
+### Fixed
+
+* **Colour shift** no longer cuts off the end of the last shape in a frame. The colour now wraps around the looping frame, and the frame still starts and ends blanked.
+* Clearer hints in Laser Setup and the wizard for keystone, pincushion, colour shift and a mirrored output.
+
 ## v1.1.0
 
 ### Downloads

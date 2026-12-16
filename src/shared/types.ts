@@ -252,6 +252,10 @@ export interface ProjectorGeometry {
   swapXY: boolean;
   keystoneX: number;
   keystoneY: number;
+  /** bow correction for the left/right edges (negative straightens sides that bow outwards) */
+  pincushionX?: number;
+  /** bow correction for the top/bottom edges */
+  pincushionY?: number;
 }
 
 export interface ProjectorColor {

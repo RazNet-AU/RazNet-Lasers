@@ -526,7 +526,7 @@ export class EngineCore {
       parts.push(...runPipeline(this.applyDmxTo(proj, c.points), { ...proj, safety: draftSafety }, { containsBeams: false, master: power, maxPoints: Math.floor(maxPoints / 2), pps: proj.scanRate || 30000 }).points);
     }
     // outlines are already in output space: identity geometry, no masking (they trace the zone edges)
-    const ident = { ...proj, geometry: { scaleX: 1, scaleY: 1, offsetX: 0, offsetY: 0, rotation: 0, invertX: false, invertY: false, swapXY: false, keystoneX: 0, keystoneY: 0 }, safety: { ...draftSafety, zones: [], minLitExtent: 0 } };
+    const ident = { ...proj, geometry: { scaleX: 1, scaleY: 1, offsetX: 0, offsetY: 0, rotation: 0, invertX: false, invertY: false, swapXY: false, keystoneX: 0, keystoneY: 0, pincushionX: 0, pincushionY: 0 }, safety: { ...draftSafety, zones: [], minLitExtent: 0 } };
     parts.push(...runPipeline(aimFrame(a.area, a.zones), ident, { containsBeams: false, master: power, maxPoints: Math.floor(maxPoints / (a.content ? 2 : 1)), pps: proj.scanRate || 30000 }).points);
     return { points: parts, beamBlocked: false, safetyEvents: [`Aiming mode – ${Math.round(power * 100)} % power`] };
   }

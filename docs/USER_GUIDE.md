@@ -229,7 +229,7 @@ Click a pattern to preview it, or send it to the output with **GO**.
 Each projector has its own:
 
 * **General:** name, enabled, DAC, channel, scan rate, max fps.
-* **Geometry:** scale, offset, rotation, keystone, invert X/Y, swap X/Y.
+* **Geometry:** scale, offset, rotation, keystone, pincushion (bowed edges), invert X/Y, swap X/Y. If the test pattern's colour bars read blue–green–red from left to right, the output is mirrored: tick *Invert X*.
 * **Colour:** RGB gains, gamma, minimum diode level, max brightness.
 * **Scan optimisation (blanking behaviour):**
   * maximum lit and blank step;
