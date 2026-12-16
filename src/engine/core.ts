@@ -209,7 +209,10 @@ export class EngineCore {
   /** playback overlay or (cueId null) master: level → master intensity, FX amount / colour → live FX */
   setOverlay(cueId: string | null, patch: Partial<PlaybackOverlay>) {
     if (cueId) { this.scene.setOverlay(cueId, patch, this.projectors); return; }
-    if (patch.level !== undefined) this.master = Math.max(0, Math.min(this.settings.masterIntensityLimit, patch.level));
+    // master level and master brightness are the same thing: the master intensity
+    const lv = patch.brightness ?? patch.level;
+    if (lv !== undefined) this.master = Math.max(0, Math.min(this.settings.masterIntensityLimit, lv));
+    if (patch.zoom !== undefined) this.scene.masterOverlay.zoom = Math.max(0, Math.min(1, patch.zoom));
     const m = this.scene.masterOverlay;
     if (patch.fxAmount !== undefined) m.fxAmount = Math.max(0, Math.min(1, patch.fxAmount));
     if (patch.colour !== undefined) m.colour = Math.max(0, Math.min(1, patch.colour));

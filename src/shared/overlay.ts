@@ -15,19 +15,24 @@ export interface PlaybackOverlay {
   fxAmount: number;
   /** colour fader: 0 = original colours, up to 0.9 = hue round the wheel, above 0.9 = white */
   colour: number;
+  /** zoom fader: 0.5 = 100 % (centre), 0 = 0 %, 1 = 200 %; scales about the centre of the output */
+  zoom: number;
+  /** dimmer 0..1 that never starts or stops the playback (unlike level) */
+  brightness: number;
 }
 
 export interface MasterOverlay {
   fxAmount: number;
   colour: number;
+  zoom: number;
 }
 
-export type OverlayParam = 'level' | 'fxAmount' | 'colour';
+export type OverlayParam = 'level' | 'brightness' | 'zoom' | 'fxAmount' | 'colour';
 
-export const OVERLAY_PARAM_LABELS: Record<OverlayParam, string> = { level: 'Level', fxAmount: 'FX amount', colour: 'Colour' };
+export const OVERLAY_PARAM_LABELS: Record<OverlayParam, string> = { level: 'Level', brightness: 'Brightness', zoom: 'Zoom', fxAmount: 'FX amount', colour: 'Colour' };
 
-export const defaultOverlay = (): PlaybackOverlay => ({ level: 1, fx: [], fxAmount: 1, colour: 0 });
-export const defaultMasterOverlay = (): MasterOverlay => ({ fxAmount: 1, colour: 0 });
+export const defaultOverlay = (): PlaybackOverlay => ({ level: 1, fx: [], fxAmount: 1, colour: 0, zoom: 0.5, brightness: 1 });
+export const defaultMasterOverlay = (): MasterOverlay => ({ fxAmount: 1, colour: 0, zoom: 0.5 });
 
 /** RGB for a colour-fader value, or null for "original colours". */
 export function colourFromFader(v: number): [number, number, number] | null {
@@ -74,9 +79,19 @@ export function applyFxAmount(points: LaserPoint[], fx: EffectInstance[], amount
   });
 }
 
-/** Overlay FX then colour, for one playback (or the master with the live FX). */
-export function applyOverlay(points: LaserPoint[], fx: EffectInstance[], fxAmount: number, colour: number, t: number): LaserPoint[] {
-  return applyColourFader(applyFxAmount(points, fx.filter((f) => f.enabled), fxAmount, t), colour);
+/** zoom-fader value → scale factor (0.5 → 1×, 0 → 0×, 1 → 2×) */
+export const zoomScale = (v: number) => clamp(v, 0, 1) * 2;
+
+/** Scales about the centre of the output. Safety size limits and zones still apply afterwards. */
+export function applyZoom(points: LaserPoint[], v: number): LaserPoint[] {
+  const s = zoomScale(v);
+  if (Math.abs(s - 1) < 0.002) return points;
+  return points.map((q) => ({ ...q, x: q.x * s, y: q.y * s }));
+}
+
+/** Overlay FX, then zoom, then colour, for one playback (or the master with the live FX). */
+export function applyOverlay(points: LaserPoint[], fx: EffectInstance[], fxAmount: number, colour: number, t: number, zoom = 0.5): LaserPoint[] {
+  return applyColourFader(applyZoom(applyFxAmount(points, fx.filter((f) => f.enabled), fxAmount, t), zoom), colour);
 }
 
 /** 7-bit MIDI value → 0..1 fader value */

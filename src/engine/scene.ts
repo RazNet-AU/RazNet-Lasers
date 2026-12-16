@@ -153,7 +153,7 @@ export class Scene {
    */
   setOverlay(cueId: string, patch: Partial<PlaybackOverlay>, projectors: Projector[]) {
     if (!this.cues.has(cueId)) return;
-    const ov = this.overlays.get(cueId) ?? defaultOverlay();
+    const ov = { ...defaultOverlay(), ...this.overlays.get(cueId) };
     const running = this.live.some((i) => i.cue.id === cueId && i.outStart === null);
     if (patch.level !== undefined) {
       const lv = clamp(patch.level, 0, 1);
@@ -163,6 +163,8 @@ export class Scene {
     }
     if (patch.fxAmount !== undefined) ov.fxAmount = clamp(patch.fxAmount, 0, 1);
     if (patch.colour !== undefined) ov.colour = clamp(patch.colour, 0, 1);
+    if (patch.zoom !== undefined) ov.zoom = clamp(patch.zoom, 0, 1);
+    if (patch.brightness !== undefined) ov.brightness = clamp(patch.brightness, 0, 1);
     if (patch.fx !== undefined) ov.fx = patch.fx;
     this.overlays.set(cueId, ov);
   }
@@ -175,12 +177,13 @@ export class Scene {
   applyLive(points: LaserPoint[]): LaserPoint[] {
     if (!points.length) return points;
     const m = this.masterOverlay;
-    if (!this.liveFx.length && !(m.colour > 0)) return points;
-    return applyOverlay(points, this.liveFx, m.fxAmount, m.colour, this.liveTime);
+    if (!this.liveFx.length && !(m.colour > 0) && Math.abs(m.zoom - 0.5) < 0.001) return points;
+    return applyOverlay(points, this.liveFx, m.fxAmount, m.colour, this.liveTime, m.zoom);
   }
 
   private overlayLevel(cueId: string) {
-    return this.overlays.get(cueId)?.level ?? 1;
+    const ov = this.overlays.get(cueId);
+    return ov ? ov.level * ov.brightness : 1;
   }
 
   release(cueId: string) {
@@ -316,12 +319,12 @@ export class Scene {
     for (const inst of this.live) {
       if (!this.targets(inst.cue, projectors).includes(proj.id)) continue;
       const ov = this.overlays.get(inst.cue.id);
-      const k = this.level(inst) * (ov?.level ?? 1);
+      const k = this.level(inst) * (ov ? ov.level * ov.brightness : 1);
       if (k <= 0.001) continue;
       const tau = Math.max(0, this.liveTime - inst.start) * inst.cue.speed;
       const r = renderCue(inst.cue, tau, this.assets);
       if (r.finished && inst.outStart === null) this.beginOut(inst, inst.cue.fadeOutMs / 1000);
-      const pts = ov ? applyOverlay(r.points, ov.fx, ov.fxAmount, ov.colour, this.liveTime) : r.points;
+      const pts = ov ? applyOverlay(r.points, ov.fx, ov.fxAmount, ov.colour, this.liveTime, ov.zoom) : r.points;
       add(scaleIntensity(pts, k), r.beam);
     }
 

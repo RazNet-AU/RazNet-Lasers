@@ -192,10 +192,12 @@ export function CueEditor(props: { cue: Cue; onClose: () => void; onSaved?: (c: 
               <div className="row">
                 <span className="muted" style={{ width: 120 }}>MIDI faders</span>
                 <span className="small muted">Level</span><MidiLearnButton cueId={cue.id} param="level" />
+                <span className="small muted">Brightness</span><MidiLearnButton cueId={cue.id} param="brightness" />
+                <span className="small muted">Zoom</span><MidiLearnButton cueId={cue.id} param="zoom" />
                 <span className="small muted">FX amount</span><MidiLearnButton cueId={cue.id} param="fxAmount" />
                 <span className="small muted">Colour</span><MidiLearnButton cueId={cue.id} param="colour" />
               </div>
-              <p className="muted small">A level fader works like a console playback: raising it starts the cue and pulling it to zero stops it. FX amount and colour act on the playback's overlay (Live → Playbacks). Right-click a mapping to clear it.</p>
+              <p className="muted small">A level fader works like a console playback: raising it starts the cue and pulling it to zero stops it. Brightness dims without starting or stopping. Zoom: centre of the fader = 100 %. FX amount and colour act on the playback's overlay (Live → Playbacks). Right-click a mapping to clear it.</p>
               <p className="muted small">Cues can also be fired by clicking/touching cue buttons, by Stream Deck / Companion through the local control API (Settings → Remote control), or from timecode markers.</p>
             </div>
           )}

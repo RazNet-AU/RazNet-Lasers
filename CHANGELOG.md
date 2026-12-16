@@ -4,8 +4,8 @@
 
 ### New
 
-* **Playback overlays:** click a running cue in the Live page's *Playbacks* panel to give just that playback its own level fader, overlay effects, FX amount (dry/wet) and colour. A level fader works like a console playback: raise it to start the cue, pull it to zero to stop it.
-* **MIDI faders and knobs:** MIDI-learn any playback's level, FX amount or colour, and the master level, FX amount and colour. Learn from the fader itself, the Cue editor (Triggers), or Settings → MIDI. Faders are read in the engine, so they keep working if the UI reloads.
+* **Playback overlays:** click a running cue in the Live page's *Playbacks* panel to give just that playback its own level fader, brightness, zoom, overlay effects, FX amount (dry/wet) and colour. A level fader works like a console playback: raise it to start the cue, pull it to zero to stop it.
+* **MIDI faders and knobs:** MIDI-learn any playback's level, brightness, zoom, FX amount or colour, and the master level, zoom, FX amount and colour. Learn from the fader itself, the Cue editor (Triggers), or Settings → MIDI. Faders are read in the engine, so they keep working if the UI reloads.
 * **Pincushion correction:** Laser Setup → Geometry and the commissioning wizard have *Pincushion X/Y* sliders that straighten edges which bow in or out. The wizard's fit step also has the keystone sliders now.
 
 ### Fixed

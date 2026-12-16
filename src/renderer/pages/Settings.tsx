@@ -182,7 +182,7 @@ function MidiFaderTable() {
         </select>
         <MidiLearnButton cueId={cueId || null} param={param} />
       </div>
-      <p className="muted small">Map a fader or knob to the master or to one cue's level, FX amount or colour. Colour: bottom of the fader = the cue's own colours, then round the colour wheel, top = white.</p>
+      <p className="muted small">Map a fader or knob to the master or to one cue's level, FX amount or colour. Brightness only dims (Level also starts / stops the cue). Zoom: centre = 100 %, bottom = 0 %, top = 200 %. Colour: bottom of the fader = the cue's own colours, then round the colour wheel, top = white. For the master, Level and Brightness are both the master intensity.</p>
     </div>
   );
 }

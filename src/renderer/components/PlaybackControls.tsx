@@ -44,15 +44,17 @@ export function MidiLearnButton(props: { cueId: string | null; param: OverlayPar
 }
 
 export function OverlayFader(props: { label: string; value: number; onChange: (v: number) => void; cueId: string | null; param: OverlayParam }) {
+  const shown = props.param === 'zoom' ? props.value * 200 : props.value * 100;
   const colour = props.param === 'colour';
   return (
     <div className="row nowrap" style={{ gap: 6 }}>
       <span className="small muted" style={{ width: 68 }}>{props.label}</span>
       <input type="range" min={0} max={1} step={0.005} value={props.value} onChange={(e) => props.onChange(+e.target.value)}
+        onDoubleClick={() => { if (props.param === 'zoom') props.onChange(0.5); }} title={props.param === 'zoom' ? 'Double-click to reset to 100 %' : undefined}
         style={{ flex: 1, minWidth: 60, ...(colour ? { background: HUE_TRACK, borderRadius: 4, height: 8 } : {}) }} />
       {colour
         ? <span className="swatch" title={props.value > 0.004 ? 'colour override' : 'original colours'} style={{ background: props.value > 0.004 ? colourFaderCss(props.value) : 'repeating-linear-gradient(45deg,#f00 0 3px,#0f0 3px 6px,#00f 6px 9px)', width: 16, height: 16 }} />
-        : <span className="mono small" style={{ width: 34, textAlign: 'right' }}>{Math.round(props.value * 100)}%</span>}
+        : <span className="mono small" style={{ width: 34, textAlign: 'right' }}>{Math.round(shown)}%</span>}
       <MidiLearnButton cueId={props.cueId} param={props.param} />
     </div>
   );
@@ -87,7 +89,7 @@ export function FxChain(props: { fx: EffectInstance[]; onChange: (fx: EffectInst
 
 export function useOverlay(cueId: string): PlaybackOverlay {
   const st = useEngineStatus();
-  return st?.overlays?.[cueId] ?? defaultOverlay();
+  return { ...defaultOverlay(), ...st?.overlays?.[cueId] };
 }
 
 export function setOverlay(cueId: string | null, patch: Partial<PlaybackOverlay>) {
@@ -101,10 +103,12 @@ export function PlaybackOverlayPanel(props: { cueId: string }) {
   return (
     <div className="col" style={{ gap: 4, padding: '4px 0 6px 8px', borderLeft: '2px solid var(--line)', marginLeft: 4 }}>
       <OverlayFader label="Level" value={ov.level} onChange={(level) => set({ level })} cueId={props.cueId} param="level" />
+      <OverlayFader label="Brightness" value={ov.brightness} onChange={(brightness) => set({ brightness })} cueId={props.cueId} param="brightness" />
+      <OverlayFader label="Zoom" value={ov.zoom} onChange={(zoom) => set({ zoom })} cueId={props.cueId} param="zoom" />
       <OverlayFader label="FX amount" value={ov.fxAmount} onChange={(fxAmount) => set({ fxAmount })} cueId={props.cueId} param="fxAmount" />
       <OverlayFader label="Colour" value={ov.colour} onChange={(colour) => set({ colour })} cueId={props.cueId} param="colour" />
       <FxChain fx={ov.fx} onChange={(fx) => set({ fx })} />
-      {(ov.fx.length > 0 || ov.colour > 0 || ov.fxAmount < 1 || ov.level < 1) && (
+      {(ov.fx.length > 0 || ov.colour > 0 || ov.fxAmount < 1 || ov.level < 1 || ov.brightness < 1 || Math.abs(ov.zoom - 0.5) > 0.001) && (
         <button className="btn sm" style={{ alignSelf: 'flex-start' }} onClick={() => engine.send({ t: 'overlayClear', cueId: props.cueId })}>Reset playback</button>
       )}
     </div>
@@ -114,10 +118,11 @@ export function PlaybackOverlayPanel(props: { cueId: string }) {
 /** Master FX amount and colour (over the live FX and everything playing). */
 export function MasterOverlayFaders() {
   const st = useEngineStatus();
-  const m = st?.masterOverlay ?? defaultMasterOverlay();
+  const m = { ...defaultMasterOverlay(), ...st?.masterOverlay };
   return (
     <div className="col" style={{ gap: 4 }}>
       <OverlayFader label="Master" value={st?.master ?? 1} onChange={(level) => setOverlay(null, { level })} cueId={null} param="level" />
+      <OverlayFader label="Zoom" value={m.zoom} onChange={(zoom) => setOverlay(null, { zoom })} cueId={null} param="zoom" />
       <OverlayFader label="FX amount" value={m.fxAmount} onChange={(fxAmount) => setOverlay(null, { fxAmount })} cueId={null} param="fxAmount" />
       <OverlayFader label="Colour" value={m.colour} onChange={(colour) => setOverlay(null, { colour })} cueId={null} param="colour" />
     </div>
@@ -126,7 +131,7 @@ export function MasterOverlayFaders() {
 
 /** True when a playback has overlay FX / colour / a lowered fader (for badges). */
 export function overlayActive(ov: PlaybackOverlay | undefined): boolean {
-  return !!ov && (ov.fx.some((f) => f.enabled) || ov.colour > 0.004 || ov.level < 0.999);
+  return !!ov && (ov.fx.some((f) => f.enabled) || ov.colour > 0.004 || ov.level < 0.999 || (ov.brightness ?? 1) < 0.999 || Math.abs((ov.zoom ?? 0.5) - 0.5) > 0.001);
 }
 
 export const PARAM_LABEL = OVERLAY_PARAM_LABELS;

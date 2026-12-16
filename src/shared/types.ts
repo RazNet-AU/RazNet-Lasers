@@ -84,7 +84,7 @@ export interface MidiControl {
   id: string;
   binding: MidiBinding;
   cueId: string | null;
-  param: 'level' | 'fxAmount' | 'colour';
+  param: 'level' | 'brightness' | 'zoom' | 'fxAmount' | 'colour';
 }
 
 export interface MidiBinding {

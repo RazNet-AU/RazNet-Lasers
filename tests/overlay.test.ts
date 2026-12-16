@@ -1,5 +1,5 @@
-﻿import { describe, expect, it } from 'vitest';
-import { applyColourFader, applyFxAmount, colourFromFader } from '../src/shared/overlay';
+import { describe, expect, it } from 'vitest';
+import { applyColourFader, applyFxAmount, applyZoom, colourFromFader } from '../src/shared/overlay';
 import { newEffect } from '../src/shared/effects';
 import { EngineCore } from '../src/engine/core';
 import { defaultCue, defaultProjector, defaultSettings, defaultShow } from '../src/shared/defaults';
@@ -45,6 +45,42 @@ function setup() {
   const running = () => core.scene.live.some((i) => i.cue.id === 'c1' && i.outStart === null);
   return { core, midi, running };
 }
+
+describe('zoom and brightness', () => {
+  it('zoom fader: centre is 100 %, ends are 0 % and 200 %', () => {
+    const pts = [P(0.4, -0.2)];
+    expect(applyZoom(pts, 0.5)).toBe(pts);
+    expect(applyZoom(pts, 1)[0].x).toBeCloseTo(0.8);
+    expect(applyZoom(pts, 0.25)[0].y).toBeCloseTo(-0.1);
+  });
+
+  it('brightness dims a playback without stopping it; MIDI maps zoom and brightness', () => {
+    const { core, running } = setup();
+    core.settings.midiControls.push(
+      { id: 'm4', binding: { type: 'cc', channel: -1, number: 4 }, cueId: 'c1', param: 'brightness' },
+      { id: 'm5', binding: { type: 'cc', channel: -1, number: 5 }, cueId: 'c1', param: 'zoom' },
+      { id: 'm6', binding: { type: 'cc', channel: -1, number: 6 }, cueId: null, param: 'zoom' },
+    );
+    const midi = (number: number, value: number) => (core as unknown as { onMidi(e: MidiEvent, port: string): void }).onMidi({ type: 'cc', channel: 0, number, value, on: value >= 64 }, 'test');
+    core.handle({ t: 'cueGo', cueId: 'c1' });
+    core.scene.advance(5);
+    const proj = core.projectors[0];
+    const peak = () => Math.max(0, ...core.scene.compose(proj, core.projectors, { enabled: false, T: 0 }, false).points.map((q) => q.r));
+    const ext = () => Math.max(0, ...core.scene.compose(proj, core.projectors, { enabled: false, T: 0 }, false).points.filter((q) => !q.blank).map((q) => Math.abs(q.x)));
+    const fullPeak = peak(), fullExt = ext();
+    midi(4, 0);
+    expect(running()).toBe(true); // brightness 0 does not stop the cue
+    expect(peak()).toBeLessThan(0.01);
+    midi(4, 127);
+    expect(peak()).toBeCloseTo(fullPeak);
+    midi(5, 127); // 200 %
+    expect(ext()).toBeCloseTo(fullExt * 2, 2);
+    midi(5, 0);
+    expect(ext()).toBeLessThan(0.01);
+    midi(6, 127);
+    expect(core.scene.masterOverlay.zoom).toBe(1);
+  });
+});
 
 describe('playback overlays', () => {
   it('a MIDI level fader starts, scales and stops its playback', () => {
